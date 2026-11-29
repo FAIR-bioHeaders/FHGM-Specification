@@ -174,6 +174,31 @@ MPL-2.0 on FAIR BioHeaders contributions does not resolve the inherited
 biodatamodels/gff-schema licensing question. Preserve upstream notices and do not
 assert permission that has not been established.
 
+## Deposition and archival
+
+The authoritative federation-wide strategy is
+[`docs/DEPOSITION-STRATEGY.md`](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/blob/main/docs/DEPOSITION-STRATEGY.md)
+in FAIR-bioHeaders-Specification. K-REx is first choice for white papers,
+technical reports and grey literature; CaltechDATA is the proposed primary
+destination for microPublication-linked genomic datasets; Zenodo archives
+versioned software/specification releases and standalone reusable datasets; books
+remain in the separate Fulcrum lane.
+
+For this repository: this is a type-development home. Citable outputs are
+published through FAIR-bioHeaders-Specification; do not create independent
+snapshot DOIs without a maintainer decision.
+
+Distinguish proposed destination, prepared draft, uploaded files, published record
+and accepted community membership. Preserve historical releases, permissions and
+third-party notices. MPL-2.0 applies to applicable software contributions; ODbL
+is project policy for appropriate newly generated project-owned
+datasets/databases, while individual fixtures, schemas and snapshots are not
+automatically databases. Neither software nor database policy automatically
+determines a report's prose license or relicenses third-party material. This
+guidance authorizes no deposit, DOI reservation/registration, publication or
+external account change. Track operational routing in #311 and the Zenodo ledger
+in #299.
+
 ## Specification repository workflows
 
 These sections apply according to the Git remote. Keep the shared sections of
