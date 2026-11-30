@@ -13,15 +13,16 @@ entire unrelated repository history for a guidance update.
 | FAIR-bioHeaders-Specification | Shared core, format rules, released schemas for all adopted types, version registry, vocabulary, mappings and cross-type conformance. |
 | FHR-Specification | FHR development; preserve compatibility files serving established raw URLs and historical tags. |
 | FHP-Specification | Protein-header development; inherited FHR/family files are compatibility/history, not evidence of FHP ownership of those types. |
-| FHT-Specification | Transcriptome-header development; reconcile the legacy draft with the reviewed family contract before claiming toolkit support. |
+| FHT-Specification | Transcriptome-header development with CI, generated model/schema, conformance vectors and typed HTML; shared FHT 1.0 is published in v0.7.0, distinct from the retained legacy V7 snapshot. |
 | FHGFF3 | Annotation-header development; inherited biodatamodels/gff-schema feature models are distinct from the FAIR header contract, and the pinned `header/` tree mirrors the shared publication copy under a parity check. |
+| FHGM-Specification | FHGM native gene-model development (`development/`), carried inside FHGFF3 under `x-fhgm-models`; distinct from header contracts. Check the actual native publication record for model contract 0.1; inherited feature models and pinned `header/` copies are baseline material. |
 
 David and Adam jointly hold schema and release authority. Read the shared
 GOVERNANCE.md; its optional steering group is not active. Read the local README,
 relevant issues, current files and applicable contribution/license instructions.
 Do not let stale copied README, badges or citation identities override current
-repository roles. The retired FHT-File-Converter is an archive; active family
-conversion/validation belongs in FAIR-bioHeaders-Tools. Core GFF3 feature
+repository roles. The historical FHR-File-Converter repository name redirects to
+FAIR-bioHeaders-Tools; active family conversion/validation belongs there. Core GFF3 feature
 validation belongs in gff3-validator, separate from optional FHGFF3 headers.
 
 The [2024 FHR paper](https://doi.org/10.1093/bib/bbae122) motivates small required
@@ -70,13 +71,24 @@ full profile or header-family support. The mapping page tracked in
 fair-bioheaders.github.io#29 depends on approved profiles. Recheck these records
 rather than relying on a copied description of their temporary status.
 
+Name three states separately in issues, PRs and guidance, because they are
+routinely conflated: **merged into `main`** is not **released**, and an
+**adopted decision** is not a **published contract** (rule V7: a draft never
+takes a release form). A pull request merged into a non-default branch reads
+as MERGED with green CI while advancing nothing on the default branch —
+FAIR-bioHeaders-Tools-Julia PR #8, merged 2026-11-15 into `julia-draft-lane`,
+is the recorded case. Before treating merged content as shipped, check the
+pull request's `baseRefName` (or `git branch --contains` for the merge
+commit); before calling anything released, check `git tag --contains` and the
+version registry.
+
 Review a proposed schema revision against the pinned INSDC minimum-specification
 assessment, [`docs/insdc-coverage.md`](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/blob/main/docs/insdc-coverage.md)
 in the shared specification (FAIR-bioHeaders-Specification#157). Name the matrix
 rows the change affects and update their coverage and disposition with it; a new
 `schemaVersion` fails `tests/test_insdc_coverage.py` there until the assessment is
-re-pinned. Keep FHT rows marked draft until FHT is released. A profile or an optional
-field is not evidence that a file is ready for INSDC deposit.
+re-pinned. Keep released FHT rows aligned with their actual publication record.
+A profile or an optional field is not evidence that a file is ready for INSDC deposit.
 
 ## Models, generated artifacts and compatibility
 
@@ -95,8 +107,9 @@ report conditions, unsupported fields and losses rather than invent equivalence.
 Generate contexts/vocabulary via `scripts/make_jsonld.py`, where present.
 
 Only use paths and commands present in the checkout, and fetch before relying on
-it: a checkout can lag origin. FHT currently has a legacy `fht.json` and
-examples, without repository CI or the shared build/test machinery; FHGFF3 has
+it: a checkout can lag origin. FHT has its own `fht_linkml.yml`, generated
+`fht.json`, examples, 93-vector accepted suite, typed HTML checks and GitHub
+workflows; shared publication remains a separate authority. FHGFF3 has
 inherited feature-model sources plus a separate `header/` development tree
 copied byte-for-byte from a pinned shared-publication revision
 (`header/provenance.json`), checked by `scripts/check_header_parity.py` under
@@ -120,6 +133,83 @@ explicitly chose that lane, is revision-pinned by commit and SHA-256 digest,
 warns on every record read through it, and never takes a release form. Default
 behavior is unchanged and V1 to V6 keep their text and their outcomes; reading a
 draft through the lane is recognition, not adoption.
+
+Every cross-repository contract reference belongs to one of five classes and
+must resolve to the authoritative bytes of its own class
+(FAIR-bioHeaders-Specification#241): a **released contract** resolves at its
+release tag; a **draft contract** resolves at the owning development
+repository's pinned commit; a **conformance suite** resolves at its recorded
+suite commit; a **base or carrier schema** — the released schema a draft is
+validated inside — resolves at the tag it names; a **byte-copied upstream
+tree** — a vendored directory of files under one provenance record, such as
+the `header/` trees — resolves at its recorded source revision, which for
+released material must be a tag. Never substitute raw `main` for a released
+reference: both sides of that comparison move, so agreement with `main` says
+nothing about a release, and a record that names `ref: main` for released
+material is drift in its own right, independent of any digest match.
+Released contract files live at the shared repository's root
+(`v0.6.0/fhp.json`), not under `schemas/`; the `schemas/` path returns 404 at
+release tags.
+
+The finding behind the rule: `FHP-Specification/fhp.json` was byte-identical
+to the released v0.5.0 contract (21,806 bytes, SHA-256 `2409739d4a223164…`)
+while the released authority had moved to FHP `1.2` at tag `v0.6.0` (24,681
+bytes, SHA-256 `92a0b3cbcfe69939…`). The local LinkML model and the generated
+schema were stale together, so `check_linkml`, `check_schema_drift` and a
+release-parity comparison all passed on a tree one release behind. A
+self-consistency gate cannot detect drift that both sides of the comparison
+share, so the reference must be an **independent authority — a release tag or
+w3id alias — never a revision the consumer itself chose**. That covers three
+same-shaped gates: `check_linkml` compares model to generated file,
+`check_release.py` compares artifacts to a companion copy, and
+`FHGM-Specification/scripts/check_header_parity.py` verifies a copy against
+its own pinned upstream in both modes — even its CI form, `--upstream PATH`,
+"reads the pinned commit from a checkout" — so it proves fidelity to a stale
+record and cannot ask whether the record should move. The `fhp.json` lag was
+fixed by FHP-Specification PR #32 (merged 2026-11-15); the classes above are
+its generalization.
+
+The tree class carries the largest measured divergence of this cycle
+(re-measured 2026-11-16): `FHGM-Specification` and `FHGFF3` each hold a copy
+of the same header development tree, and comparing the `copied` arrays of
+their `header/provenance.json` files by `local` path gives 39 shared paths —
+29 with equal digests and 10 differing — plus 10 paths only FHGFF3 has (all
+`header/conformance/` vectors added upstream after FHGM's pinned 2026-10-21
+commit) and none only FHGM has: FHGM records `source.ref = "main"` at
+`bdcaecf7` (2026-10-21) where FHGFF3 records `ref = "v0.6.0"` at `0ae18b00`,
+and the model itself differs (`header/model/fhgff3_linkml.yml`, 5,391 bytes
+SHA-256 `cc71178b8c6a…` versus 5,527 bytes `f09249cfd2f4…`). A per-file
+digest check cannot express this class; it needs **set comparison** — digest
+equality over shared paths *and* a count of paths present on only one side.
+For the carrier class, the maintainer decision of 2026-11-15
+(recorded on FAIR-bioHeaders-Specification#211, answering #241 finding (b))
+is that the draft FHGM model accepts both FHGFF3 `1.1` and `1.2` bases: the
+harness resolves the FHGFF3 version a carrier declares, validates against
+that base, and records the resolved base in its output. **Implemented**:
+FHGM-Specification PR #17 (merged 2026-11-16), which added
+`development/model/base-schemas.json` — one entry per released FHGFF3 base,
+keyed by the SHA-256 of the exact release bytes, each entry resolving a tag to
+a commit, with the rule that a floating branch is never recorded for released
+material. That implementation moved the FHGM transport overlay (1,363 → 2,613
+bytes, `dd9f69274f26…` → `d1619cced91b…`) and the FHGM suite manifest (35,269 →
+36,001 bytes, `31f14f022ff0…` → `5620f00cbb4b…`) **with the vector count
+unchanged at 31** — which is why suite references must be pinned by digest and
+never by count. Promotion of the real-data cases into the
+normative suite went through FHGM-Specification #18 (merged 2026-11-16); read
+that repository's `development/conformance/manifest.json` for the current vector
+count and digest rather than trusting any figure in this paragraph. **Status
+sentences decay faster than the guidance around them:** this line originally said
+promotion was "still in progress" and was contradicted by a merge about 3 hours 35 minutes
+later, the second such event in two days. So the durable form is *where to look*,
+not *what was true when written* - every byte count and digest quoted above is a
+dated measurement, not a live value. FHGM native model contract 0.1 is distinct
+from header contracts: no in-record
+`schema` or `schemaVersion`, and no header `schemas/versions.json` row. Check the
+actual native publication record for
+`model-contracts/fhgm/0.1/fhgm-model.schema.json` and the selected identity
+`https://w3id.org/fair-bioheaders/model-contracts/fhgm/0.1`; do not infer alias
+resolution or publication from a draft merge. Historical V7 receipts stay pinned
+to their owning draft bytes.
 
 ## Using FAIR-bioHeaders in another project
 
@@ -164,13 +254,31 @@ installed release bytes. Record checks actually run and environment limitations.
 Update guidance, fixtures, release notes and version records with behavior changes.
 Publishing releases, tags, DOIs or deployments remains a separate maintainer action.
 
+Several otherwise-plausible conclusions in this federation came from probes
+that silently under- or over-report. The standing list: `gh api` with `-f`/`-F`
+implies POST, so reads need `-X GET` explicitly; code and issue search and
+filename or regex patterns are hints, not controls — read the file for any
+controlling claim (a pattern that disallowed a leading backtick missed
+backtick-quoted `%||%` operator definitions in the R library and the count
+still looked plausible); a `HEAD` content-length is not a file size (gzip
+transfer lengths were reported as sizes twice) — state sizes from bytes
+actually downloaded; a ranged read truncates a `.gz` stream — download whole
+files before asserting on their contents; `diff <(…) <(…)` prints nothing when
+the process substitution fails, which reads exactly like agreement — extract
+to temp files, require each extraction to succeed, then print `wc -l` and compare
+those files; `$?` after a pipe reports the
+last pipeline element only; zsh applies `:A`/`:s` modifiers to a bare
+`$var:path` — brace the variable — and does not word-split an unquoted
+`$var`; and a case-insensitive filesystem can resolve a path whose case is
+wrong, so negative controls for missing files must also run on Linux CI.
+
 ## Licensing and historical material
 
 **Software (new project-owned code from March 2025 onward):** MPL-2.0 — the family standard
-for new software contributions. David Molik left USDA in February 2025; contributions before
-that date carry public-domain / PDDL-era terms within the United States. The project's
-`LICENSE` file documents the provenance split between these eras. Do not normalize old
-notices to the new license, and do not "clean up" a historical PDDL/public-domain line.
+for new software contributions, subject to the local `LICENSE`. David Molik left USDA
+in February 2025; that date alone does not establish other contributions' licensing status.
+Determine historical permissions from provenance, applicable notices and the local `LICENSE`.
+Do not normalize old notices to MPL-2.0 or "clean up" historical PDDL/public-domain lines.
 
 **Test datasets and generated databases:** ODbL-1.0 (Open Database License) for newly created
 project-owned database collections where the project has authority to grant database rights.
@@ -209,17 +317,63 @@ conclusions. Flag for review: derived data with unclear upstream authority, cros
 public-domain equivalence for material outside the US, and newly generated datasets built
 from mixed-license sources.
 
+## FHGM local development scope
+
+This repository is FAIR-bioHeaders/FHGM, forked from FHGFF3. The shared guidance
+above is inherited reference policy; preserve its shared sections. FHGM-specific
+work starts in `development/`, following its README and the shared issue #204.
+Native FHGM model contract 0.1 is accepted separately from the FHGFF3 carrier
+header; check the actual native publication record before claiming publication
+or installed support. Preserve the historical draft and its pinned receipts.
+
+Keep `header/` as the pinned FHGFF3 baseline and inherited feature artifacts
+unchanged during setup. Baseline tests and conformance do not validate FHGM.
+Do not use inherited generation/deployment commands as an FHGM release workflow.
+New draft models require a separately defined generation/import strategy.
+Shared publication remains in FAIR-bioHeaders-Specification.
+
+## Deposition and archival
+
+The authoritative federation-wide strategy is
+[`docs/DEPOSITION-STRATEGY.md`](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/blob/66b935c78c26778ef8c0115ee931e78733346872/docs/DEPOSITION-STRATEGY.md)
+in FAIR-bioHeaders-Specification. K-REx is first choice for white papers,
+technical reports and grey literature; CaltechDATA is the proposed primary
+destination for microPublication-linked genomic datasets; Zenodo archives
+versioned software/specification releases and standalone reusable datasets; books
+remain in the separate Fulcrum lane.
+
+For this repository: this is a type-development home. Citable outputs are
+published through FAIR-bioHeaders-Specification; do not create independent
+snapshot DOIs without a maintainer decision.
+
+Distinguish proposed destination, prepared draft, uploaded files, published record
+and accepted community membership. Preserve historical releases, permissions and
+third-party notices. MPL-2.0 applies to applicable software contributions; ODbL
+is project policy for appropriate newly generated project-owned
+datasets/databases, while individual fixtures, schemas and snapshots are not
+automatically databases. Neither software nor database policy automatically
+determines a report's prose license or relicenses third-party material. This
+guidance authorizes no deposit, DOI reservation/registration, publication or
+external account change. Track operational routing in FAIR-bioHeaders/FAIR-bioHeaders-Specification#311 and the Zenodo ledger
+in FAIR-bioHeaders/FAIR-bioHeaders-Specification#299.
+
 ## Specification repository workflows
 
 These sections apply according to the Git remote. Keep the shared sections of
-this file identical in all six specification repositories — the shared
+this file in step across all six specification repositories — the shared
 publication repository and the FHR, FHP, FHT, FHGFF3 and FHGM development
-repositories; a repository may carry sections that describe only its own tree
-(currently the shared repository's "Draft metadata profiles (#56)" section and
-FHR-Specification's development-tree paragraph, plus FHGM-Specification's own
-local-development-scope section). Port only intended shared-guidance changes, record
-the shared source commit, compare the shared sections byte-for-byte, and never
-delete another repository's local section to restore identity. Shared policy can
+repositories — modulo declared per-repository link adaptations: a repository
+may substitute an absolute shared-specification URL where a relative path does
+not resolve in its own tree. FHP-Specification's existing absolute links to the
+shared schema-selection rules and version registry are also permitted, even
+though those paths exist locally. A repository may also carry sections that describe
+only its own tree (currently the shared repository's "Draft metadata profiles
+(#56)" section, FHR-Specification's development-tree paragraph, and
+FHGM-Specification's local-development-scope section); never delete another
+repository's local section. Port only intended shared-guidance changes and
+record the shared source commit; comparisons of the shared sections across
+repositories are advisory, not a gate. The byte-identity requirement for these
+sections was retired by maintainer decision on 2026-11-14. Shared policy can
 describe every type without importing unrelated code or histories.
 
 ### Shared publication and conformance
@@ -252,8 +406,11 @@ or establish that release artifacts have been published.
 
 FHR-Specification development happens on branches. Reviewed schema changes publish
 in FAIR-bioHeaders-Specification first; then synchronize the compatibility files
-on FHR main. `.github/workflows/published-files.yml` checks `fhr.json`, `fhp.json`,
-`fhgff3.json` and `jsonld/*` against shared main. Do not merge an independent schema
+on FHR main. `.github/workflows/published-files.yml` runs
+`scripts/check_development_tree.py --remote`, which checks local frozen digests
+and classification as well as every published copy against the pinned shared
+release tag. External agreement never replaces the local frozen gate; shared
+main is an explicitly advisory observation. Do not merge an independent schema
 change into FHR main that makes those public raw URLs diverge. Preserve historical
 tags and file-bound examples; schema addition review still follows its own cycle.
 
@@ -279,23 +436,43 @@ from the presence of protein sequences. Follow the adopted rules for `sourceType
 absent where allowed. Published FHP contracts remain versioned even while newer
 draft fields are iterated with curators.
 
-### FHT legacy draft and adoption
+### FHT development, publication and legacy snapshot
 
-FHT-Specification currently has `fht.json` and `examples/`, without the shared
-generator/test suite. Inspect the schema's declared JSON Schema dialect and use
-a matching validator with format checks when validating its JSON/YAML examples;
-report the validator/version, parsed value types and validation failures. JSON
-syntax checking alone is not schema validation. No adopted local automated test
-command is implied here; document the chosen reproducible procedure in an FHT
-implementation PR rather than claiming the shared scripts ran in this tree.
+FHT-Specification keeps the FHT 1.0 development contract (`fht_linkml.yml`,
+generated `fht.json`), `examples/`, `conformance/` fixtures and the preserved
+legacy draft `legacy/fht-v0.1.json`. Its own GitHub workflows, described in its
+`docs/CI.md`, are the check list there: `validate-specification.yml` runs
+`python -m unittest discover -s tests -v`, regenerates `fht.json` with
+`json-schema-generator.py` and rejects drift, and runs
+`scripts/check_provenance.py` on the pinned shared imports; `fht-fixtures.yml`
+runs `scripts/check_fht_fixtures.py`, a scratch rerun of
+`scripts/make_fht_fixtures.py`, and a separate job that exercises a named
+released toolkit through the rule V7 draft lane (`scripts/run_toolkit_lane.py`);
+`legacy-draft-checks.yml` runs `scripts/check_legacy_schema.py` and
+`scripts/check_legacy_examples.py`; `docs-checks.yml` runs Markdownlint and
+`scripts/check_docs.py`; and `external-links.yml` checks cited URLs on a
+schedule or manual dispatch only. Run the commands from those workflows rather
+than claiming the shared repository's scripts ran in that tree. When validating
+the legacy draft directly, use a validator for its declared JSON Schema dialect
+with format checks, and report the validator/version, parsed value types and
+validation failures; JSON syntax checking alone is not schema validation.
 
 Reconcile legacy draft field names, author roles, `license`/reuse conditions,
 statistics/units, checksum coverage, schema versions and parent relationships
-against the proposed transcriptome contract. Each semantic or acceptance change
+against the published FHT 1.0 contract. Each semantic or acceptance change
 is explicit draft/schema work, not a spelling fix. Keep RNA/cDNA and de novo versus
 reference-derived use cases distinct; do not invent pooled sources, expression
 measurements or parents. Retired converter behavior and legacy README examples
 are review inputs, not proof of current family-toolkit support.
+
+FHT 1.0 is published in shared specification v0.7.0 (tag commit
+`623c79fe58edeb238a20fb6de518c62dd69b92bc`,
+[GitHub Release](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/releases/tag/v0.7.0),
+[DOI 10.5281/zenodo.24385024](https://doi.org/10.5281/zenodo.24385024)).
+The accepted owning suite has 93 vectors and typed HTML checks; inspect its
+current manifest and workflows for exact expectations. The retained raw-owning
+V7 snapshot is a separate legacy opt-in, not the published identity. Publication
+does not upgrade approved consumer pins or establish support in older packages.
 
 ### FHGFF3 feature model versus FAIR header
 
@@ -322,6 +499,50 @@ HTML-microdata fixtures and tests (`tests/test_fhgff3_microdata.py`) live
 beside it. Neither a header nor feature-model generation establishes valid
 features; use gff3-validator for feature/biology checks.
 
+## Start here
+
+- Repository role and boundaries: see the federation repository context table below.
+- Authoritative context: [`docs/REPOSITORY-CONTEXT.md`](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/blob/eba27b722b68d9adf3aac27aa0aad9fe1907d086/docs/REPOSITORY-CONTEXT.md).
+- Agent merge policy and human overrides: [`docs/AGENT-MERGE-POLICY.md`](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/blob/eba27b722b68d9adf3aac27aa0aad9fe1907d086/docs/AGENT-MERGE-POLICY.md).
+- Project routing and completion: [`docs/PROJECT-ROUTING.md`](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/blob/eba27b722b68d9adf3aac27aa0aad9fe1907d086/docs/PROJECT-ROUTING.md).
+- Deposition strategy: [`docs/DEPOSITION-STRATEGY.md`](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/blob/66b935c78c26778ef8c0115ee931e78733346872/docs/DEPOSITION-STRATEGY.md).
+- Owning project/tracker: check the live board and latest operative tracker; do not hardcode progress.
+- Version and release authority: Specification owns shared contracts; repository releases are separate from contract versions.
+- Acceptance, preservation, publication and deployment are separate gates.
+
+Operational checks: verify remotes and default branches; inspect active ownership and open PRs; use isolated worktrees; missing local files do not prove remote absence; prefer content-addressed/API evidence after pushes; empty measurements and failed commands are not passes; merged, installed, released, archived and deployed are separate states; verify author/committer identity; preserve dirty, active, unknown-owner and unique-history work during cleanup; historical names may redirect, so verify before calling them deleted.
+
+## Federation repository context
+
+Source of truth: [`docs/REPOSITORY-CONTEXT.md`](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/blob/90ac86a1f01738177adfcaffc857e36f322e2979/docs/REPOSITORY-CONTEXT.md) in FAIR-bioHeaders-Specification (commit `90ac86a1`). Embedded copies are routing maps, not proof of implementation, adoption, release, publication or deployment. Update deliberately from the source and record the source commit; comparisons across repositories are advisory.
+
+| Repository / group | Purpose and owned responsibilities | Boundaries and handoffs |
+| --- | --- | --- |
+| [FAIR-bioHeaders-Specification](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification) | Publication authority for adopted FH* contracts, shared core, format rules, version registry, mappings, examples and conformance. | Type repositories develop; shared publication happens here. Consumer implementation does not authorize schema changes. Frozen releases are immutable. |
+| [FHR-Specification](https://github.com/FAIR-bioHeaders/FHR-Specification), [FHP-Specification](https://github.com/FAIR-bioHeaders/FHP-Specification), [FHT-Specification](https://github.com/FAIR-bioHeaders/FHT-Specification), [FHGFF3](https://github.com/FAIR-bioHeaders/FHGFF3), [FHGM-Specification](https://github.com/FAIR-bioHeaders/FHGM-Specification) | Type development for FHR, FHP, FHT, FHGFF3 and native FHGM metadata. | Released contracts publish in Specification. FHGFF3 inherited tree has separate provenance/reuse restrictions. Native FHGM is distinct from an FHGFF3 header. |
+| [FAIR-bioHeaders-Tools](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools) | Shared Rust core, CLI, assessment, bundled schemas, nf-core modules, Claude plugin and Galaxy wrappers. | Owns shared core, not contracts. Consumers are Python/R/Julia/Perl. Galaxy wrappers are transitional. Does not imply all bindings exist. |
+| [FAIR-bioHeaders-Tools-Python](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools-Python), [FAIR-bioHeaders-Tools-R](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools-R), [FAIR-bioHeaders-Tools-Julia](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools-Julia), [FAIR-bioHeaders-Tools-Perl](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools-Perl) | Language wrappers/consumers at documented readiness; Tools-Python also owns the current Python toolkit and migration bridge. | Consume the shared core according to accepted bindings. Preserve supported subsets, precision limits and unsupported cases. Use native tooling; no hidden runtimes. |
+| [FAIR-bioHeaders-Tools-JavaScript](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools-JavaScript) | Independent JavaScript implementation. | Does not use the Rust backend. Owns its supported subset separately. |
+| [FAIR-bioHeaders-Nextflow](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Nextflow) | Workflow composition, modules and pinned dependencies. | Does not own contracts or silently inherit all toolkit capabilities. |
+| [FAIR-bioHeader-Tools-Janeway-Plugin](https://github.com/FAIR-bioHeaders/FAIR-bioHeader-Tools-Janeway-Plugin) | Planned Janeway integration and submission verification. | Scaffold only; no endorsement. Reuse shared verification/export logic. |
+| [gff3-validator](https://github.com/FAIR-bioHeaders/gff3-validator) | GFF3 syntax, structure, SO and biology validation. | Separate from FH* header-schema validity, exact-file integrity and parent links. |
+| [fair-bioheaders.github.io](https://github.com/FAIR-bioHeaders/fair-bioheaders.github.io) | Public explanations, discovery, browser interfaces and deployment. | Not normative contract authority. Do not present candidates as implemented or released. |
+| [FHR-Citation](https://github.com/FAIR-bioHeaders/FHR-Citation) | Citation records and guidance. | Does not define contracts. Preserve registered identities and historical permissions. |
+| [.github](https://github.com/FAIR-bioHeaders/.github) | Organization profile and organization-level context. | Not automatically inherited by other checkouts. |
+| [FAIR-bioHeaders-Tools-Java](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools-Java) (archived) | Historical Java implementation. | Archived; not an active binding target. |
+
+Excluded: [bioconda-recipes](https://github.com/FAIR-bioHeaders/bioconda-recipes) is an upstream fork and does not receive federation policy merely because the fork exists.
+
+Cross-cutting: this table is a routing map, not proof of implementation, adoption, release, publication or deployment. Source merge, installed behavior, publication, production compatibility and human acceptance are separate gates. MP-4 freezes, Q3b boundaries and the stopped Fulcrum book lane are not reopened by this documentation work. Deposition policy stays in `docs/DEPOSITION-STRATEGY.md`.
+
+## Agent merge policy and project routing
+
+Attribution: every agent-authored GitHub comment, review, inline comment and reply must identify `Agent: <actual model> | Family: <actual family>`. Do not invent identities or families. Apply prospectively.
+
+Default merge gates: cross-family approval; current-head green CI; all reviews dispositioned; scope, protections and verification. Same-family reviews are useful but do not satisfy cross-family approval. Pending, failed, cancelled or `NOT_RUN` checks are not passes. Human overrides must be explicit, attributable and recorded; a general request to finish work is not an override. Preserve protections and never fabricate receipts or proxies.
+
+Project routing and completion: see [`docs/PROJECT-ROUTING.md`](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/blob/eba27b722b68d9adf3aac27aa0aad9fe1907d086/docs/PROJECT-ROUTING.md). A Done column alone is insufficient; verify external/human/publication requirements and preserve history. Do not waive acceptance silently.
+
 ## Issue, project and code-review behavior
 
 ### Issues and the connected project
@@ -330,14 +551,30 @@ features; use gff3-validator for feature/biology checks.
   BioHeaders — 2026 refresh") and set `Status` to `In Progress` when work starts.
 - Keep `Status` current as the work moves (`Todo`, `In Progress`, `Blocked`,
   `Blocked - In Progress`, `Done`), and set `Outcome` when it closes.
-- Link every PR to its issue (`Closes #N` or `Refs #N`). Do not do unreported work.
+- Link every PR to its issue. Use `Closes #N` only when merging that PR satisfies
+  the issue's full acceptance criteria. For partial delivery, use `Refs #N` and
+  state `#N remains open`, with the remaining criteria and their owners or gates.
+  GitHub can recognize a closing keyword followed by an issue reference even
+  inside a negated sentence; never write that combination when an issue must
+  remain open. This applies to PR descriptions, comments and handoff text.
+  Do not do unreported work.
+- When a gate issue closes, re-check the records that cite it. FAIR-bioHeaders-
+  Specification#157 closed COMPLETED on 2026-10-28, yet open issues still
+  cited it as a live gate weeks later, which makes finished work look
+  blocked. Do not promise a stable count for this: an organization-wide
+  text search for `#157` now also matches the stale-gate annotation comments
+  posted 2026-11-15 that quote it, so the annotations raised the count they
+  were meant to retire and the search is no longer a valid proxy for
+  unresolved gating. Name each issue's actual remaining prerequisite instead
+  of inheriting a stale gate reference, and do not add reverse blockers that
+  create cycles — #157's own text warns against that.
 - After each work run (implementation, tests, review pass), post a status comment
   on the issue or PR: what changed, checks run and results, commit/PR links,
   blockers, and the next action. Do not rely on chat history.
 
 ### Code review on a PR
 
-When a PR receives code review (human or Copilot):
+When a PR receives code review (human or model):
 
 1. Read the overall review and every inline comment before changing anything.
 2. Make each fix in a **new commit**. Do not amend or force-push over reviewed
@@ -349,19 +586,42 @@ When a PR receives code review (human or Copilot):
 6. Treat optional suggestions as required unless they are genuinely out of
    scope; state why and link a follow-up issue.
 
-Do not push to a repository's main branch or merge a PR without maintainer
-approval.
+Do not push directly to a repository's main branch.
 
-## FHGM local development scope
+## Agent review and merge policy (2026-11-20, superseded in part by AGENT-MERGE-POLICY.md)
 
-This repository is FAIR-bioHeaders/FHGM, forked from FHGFF3. The shared guidance
-above is inherited reference policy; preserve its shared sections. FHGM-specific
-work starts in `development/`, following its README and the shared issue #204.
-No FHGM contract is adopted. Reuse FHGFF3 requirements as a starting point; decide
-subtype versus sibling through examples and explicit schema/type-selection review.
+The 2026-11-20 human-only merge rule is superseded by the operative agent merge policy for current merge authority. The text below is retained as dated historical context and does not override current policy.
 
-Keep `header/` as the pinned FHGFF3 baseline and inherited feature artifacts
-unchanged during setup. Baseline tests and conformance do not validate FHGM.
-Do not use inherited generation/deployment commands as an FHGM release workflow.
-New draft models require a separately defined generation/import strategy.
-Shared publication remains in FAIR-bioHeaders-Specification.
+[Authoritative Round 16 policy and plan](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/issues/211#issuecomment-7042896529) supersedes the former conditional agent-merge authorization.
+This rule applies to all repositories and operators, including FAIR-bioHeaders,
+external upstream repositories and personal forks. This is a restriction on
+agent actions, not authority to alter upstream policy, bind other maintainers or
+change account/repository permissions.
+
+Agents may merge only under the default gates and explicit human overrides in docs/AGENT-MERGE-POLICY.md; platform protections remain. A human performs the merge. Agents must
+not enable auto-merge, enter a merge queue, use another agent/service as a merge
+proxy, or push directly to a default branch instead of merging a PR. Model
+review never grants an agent merge authority. Preserve platform protections;
+do not forge approval or work around repository permissions.
+
+Every PR receives independent review from another actual model. Prefer another
+model family, for example Qwen or Gemma reviewing Codex work, but a different
+family is a preference rather than a hard requirement. A second session of the
+same model is not another model. Record actual author/reviewer model identities
+and never invent review provenance.
+
+Agents continue monitoring CI and fixing failures and actionable review
+findings. Read overall and inline reviews, fix in new commits, reply with
+disposition/evidence, resolve handled findings and acknowledge clean reviews.
+Validate the current head after changes; hand the human exact head/base,
+review, CI, dependency and remaining-risk information. Missing, failed and
+NOT_RUN checks are not passes. Contract adoption, curator acceptance and
+publication keep their separate authority and gates.
+
+Port the current policy through live AGENTS and applicable existing LLM/llms,
+plugin/skill, contribution and workplan guidance. The six specification holders
+remain semantically in step, not byte-identical; preserve local sections.
+Immutable published/vendored historical instruction copies keep their bytes
+and provenance and are explicitly non-operative from current parent guidance.
+Their older text never authorizes an agent merge. Earlier rounds' authorized
+merges and dated receipts remain historical facts, not future permission.
