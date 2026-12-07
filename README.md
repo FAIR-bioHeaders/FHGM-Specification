@@ -1,5 +1,7 @@
 # FHGM — FAIR Header Gene Model
 
+[![Published FHGM 0.1 model contract DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24385999.svg)](https://doi.org/10.5281/zenodo.24385999)
+
 Start with the [reader and maintainer guide](development/WORKING-GUIDE.md) for
 setup, local checks and their limitations.
 
