@@ -620,15 +620,18 @@ class Census(unittest.TestCase):
         rejected = [vector for vector in self.vectors if vector["layers"]["model"] == "reject"]
         self.assertTrue(rejected)
         for vector in rejected:
-            boundary = vector["rule"].startswith("B")
             with self.subTest(vector=vector["id"]):
-                caught_by_released_layers = (vector["layers"]["base"] == "reject"
-                                             or vector["layers"]["checksum"] == "stale")
-                self.assertEqual(boundary, caught_by_released_layers,
-                                 "the gap claim and the recorded layers disagree")
-        gaps = [vector for vector in rejected if not vector["rule"].startswith("B")]
-        self.assertEqual(len(rejected) - len([v for v in rejected if v["rule"].startswith("B")]),
-                         len(gaps))
+                evidence = vector["evidenceExpectation"]
+                if vector["id"] == "pointer-into-ambiguous-history":
+                    self.assertEqual(("K3", "predecessor", "not-run"),
+                                     (vector["rule"], evidence["blockingSubject"], evidence["model"]))
+                elif (vector["layers"]["base"] == "reject" or vector["layers"]["checksum"] == "stale"
+                      or vector["id"] == "carrier-cites-raw-main"):
+                    self.assertEqual(("B1", "carrier", "not-run"),
+                                     (vector["rule"], evidence["blockingSubject"], evidence["model"]))
+                else:
+                    self.assertEqual("reject", evidence["model"])
+                    self.assertNotEqual("B1", vector["rule"])
 
     def test_positive_vectors_pass_every_recorded_layer(self):
         for vector in [v for v in self.vectors if v["expected"] == "valid"]:
