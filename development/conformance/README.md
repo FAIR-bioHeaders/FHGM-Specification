@@ -168,7 +168,7 @@ Layer outcomes are `base` / `checksum` / `gff3` / `model`.
 | Vector | Rule | Layer outcomes | Histories supplied | What it pins |
 | --- | --- | --- | --- | --- |
 | `ambiguous-model-id-in-snapshot` | K3 | `accept` / `verify` / `accept` / `reject` | 0 | Deviation D4 as adopted: a duplicate `modelId` makes the identity a pointer needs unselectable, reported under the name `ambiguous` rather than as a generic invalid record, because the defect belongs to the snapshot. |
-| `carrier-cites-raw-main` | K1 | `accept` / `verify` / `accept` / `reject` | 0 | Selection by citation, refusal half: raw main is a moving contract link, not a release, so no registered base answers to it and the checker refuses instead of judging the carrier by bytes it never cited. The base schema's URL pattern accepts raw main. |
+| `carrier-cites-raw-main` | B1 | `accept` / `verify` / `accept` / `reject` | 0 | Selection by citation, refusal half: raw main is a moving contract link, not a release, so no registered base answers to it and the checker refuses instead of judging the carrier by bytes it never cited. The base schema's URL pattern accepts raw main. |
 | `dmel-duplicate-model-id` | K3 | `accept` / `verify` / `accept` / `reject` | 0 | Deviation D4 on real records: the unchanged neighbour appended a second time, two records share `gene-Dmel_CG11077`. |
 | `dmel-empty-model-array` | K1 | `accept` / `verify` / `accept` / `reject` | 0 | `x-fhgm-models` emptied on the real snapshot; the base schema accepts any extension value. |
 | `dmel-numeric-model-version` | K2 | `accept` / `verify` / `accept` / `reject` | 0 | `modelVersion` set to the YAML integer `2` on the real CG record; the contract's `text` def takes non-empty strings. |
@@ -211,7 +211,7 @@ Layer outcomes are `base` / `checksum` / `gff3` / `model`.
 | `stale-pointer-absent-history` | K6 | `accept` / `verify` / `accept` / `reject` | 1 | A pointer naming a digest no supplied snapshot carries: `unresolvable`. The reported reason covers the absent-snapshot and current-file cases together, which v0.1 does not distinguish. |
 | `tampered-record-bytes` | B1,R3 | `accept` / `stale` / `accept` / `reject` | 0 | Integrity, not a model rule: one line added after the header makes the file-bound checksum stop covering the bytes, so the checker refuses before any model verdict. Excluded from the gap claim because the released checks catch it too. |
 | `transport-1-0-extension` | B1,R15 | `reject` / `verify` / `accept` / `reject` | 0 | A v0.4.0 citation stating FHGFF3 1.0 with an extension key. The released base schema rejects it (the R15 floor); the checker refuses it at selection, because no registered base answers to a v0.4.0 citation. Deliberately not gap-proof. |
-| `transport-1-0-under-v0.5.0-citation` | B1,R15 | `reject` / `verify` / `accept` / `reject` | 0 | The R15 floor under a registered citation: the v0.5.0 URL stating `1.0`. The checker selects the v0.5.0 bytes it cites and they reject the extension key, so the floor stays observed at the model layer. Deliberately not gap-proof. |
+| `transport-1-0-under-v0.5.0-citation` | B1,R15 | `reject` / `verify` / `accept` / `reject` | 0 | The R15 floor under a registered citation: the v0.5.0 URL stating `1.0`. The checker selects the v0.5.0 bytes it cites and they reject the extension key, so the floor is observed at the base boundary. Deliberately not gap-proof. |
 
 ## Mutation check
 
@@ -515,3 +515,18 @@ Legacy model process results and earned fullModel evidence are distinct.
 | `feature-target-bare-parent` | invalid | K4 |
 | `feature-target-empty-parent` | invalid | K4 |
 | `feature-target-other-so-type` | invalid | K4 |
+
+## Reading the report (Tools #326)
+
+Use `layers.model` for the combined checker process and
+`evidenceExpectation.model` for the selected carrier's full verdict. A process
+rejection with no earned verdict identifies its blocker with `rule` and
+`evidenceExpectation.blockingSubject`. An unknown citation (including raw main
+or v0.4.0), base failure or stale checksum rejects B1. K1 tests the overlay
+after B1. Ambiguous history rejects the predecessor's K3. The carrier's K3 can
+pass while K6 and the full verdict remain not-run.
+
+After K1 the evidence report checks record shape, usable identities, available
+feature targets and references independently. It retains the earliest failure
+in rule order. K6 requires all participating snapshots to pass K1 through K5.
+Historical process receipts retain their original diagnostic coverage.

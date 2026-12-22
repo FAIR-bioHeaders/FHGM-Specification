@@ -50,7 +50,7 @@
       "source": "https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/blob/main/docs/FORMAT.md"
     },
     "B1": {
-      "summary": "Boundary, not a model rule: a file must already satisfy the released FHGFF3 base schema and its exact-byte checksum before any FHGM verdict exists. Model checks add to those guarantees and never replace them, so a rejection reported under B1 is not evidence of a model-level gap.",
+      "summary": "Boundary, not a model rule: a file must select a registered base by citation and satisfy that released FHGFF3 base schema and its exact-byte checksum before any FHGM verdict exists. Model checks add to those guarantees and never replace them, so a rejection reported under B1 is not evidence of a model-level gap.",
       "source": "../model/README.md#transport-fhgff3-embedded-records-normative-draft-wording"
     }
   },
@@ -640,9 +640,9 @@
       "generator": "make_vectors",
       "format": "fhgff3",
       "expected": "invalid",
-      "rule": "K1",
+      "rule": "B1",
       "reason": "which no registered FHGFF3 base release answers to",
-      "description": "Base selection by citation, refusal half: the carrier cites raw main, a moving contract link rather than a release. No registered base answers to it, so the checker refuses instead of evaluating the carrier against bytes it never cited. The released base schema's URL pattern accepts raw main, so the rejection is gap-proof.",
+      "description": "Base selection by citation, refusal half: the carrier cites raw main, a moving contract link rather than a release. No registered base answers to it, so the checker refuses instead of evaluating the carrier against bytes it never cited. The released schema accepts this URL pattern, but the citation cannot select registered bytes. No model verdict is earned.",
       "layers": {
         "base": "accept",
         "checksum": "verify",
@@ -656,6 +656,7 @@
       },
       "evidenceExpectation": {
         "model": "not-run",
+        "blockingSubject": "carrier",
         "basis": "D4 prerequisite boundary"
       }
     },
@@ -1325,6 +1326,7 @@
       },
       "evidenceExpectation": {
         "model": "not-run",
+        "blockingSubject": "predecessor",
         "basis": "D4 prerequisite boundary"
       }
     },
@@ -1836,6 +1838,7 @@
       },
       "evidenceExpectation": {
         "model": "not-run",
+        "blockingSubject": "carrier",
         "basis": "D4 prerequisite boundary"
       }
     },
@@ -1864,6 +1867,7 @@
       },
       "evidenceExpectation": {
         "model": "not-run",
+        "blockingSubject": "carrier",
         "basis": "D4 prerequisite boundary"
       }
     },
@@ -1875,7 +1879,7 @@
       "expected": "invalid",
       "rule": "B1",
       "reason": "'x-fhgm-models' should not be valid under",
-      "description": "The FORMAT.md R15 floor under a registered citation: the v0.5.0 URL stating schemaVersion 1.0. The checker selects the v0.5.0 bytes the URL cites and those bytes reject the extension key, so this vector keeps the floor observed at the model layer now that transport-1-0-extension (a v0.4.0 citation) is refused at selection. Deliberately not gap-proof.",
+      "description": "The FORMAT.md R15 floor under a registered citation: the v0.5.0 URL stating schemaVersion 1.0. The checker selects the v0.5.0 bytes the URL cites and those bytes reject the extension key, so this vector observes the floor at the base boundary now that transport-1-0-extension (a v0.4.0 citation) is refused at selection. Deliberately not gap-proof.",
       "sharedRules": [
         "R15"
       ],
@@ -1892,6 +1896,7 @@
       },
       "evidenceExpectation": {
         "model": "not-run",
+        "blockingSubject": "carrier",
         "basis": "D4 prerequisite boundary"
       }
     },
@@ -2783,7 +2788,7 @@
     }
   ],
   "retired": [],
-  "evidenceSemantics": "layers.model retains the historical checker-process outcome. evidenceExpectation.model is earned fullModel evidence; not-run cannot count as rejection or pass. Actual rule/layer receipts are emitted by --report-json.",
+  "evidenceSemantics": "layers.model records combined process pass/reject. rule identifies the first rejection on blockingSubject (default carrier). B1 covers base selection, validation and checksum. K1 evaluates only the overlay. evidenceExpectation.model is earned fullModel evidence; not-run cannot count as rejection or pass. Actual rule/layer receipts are emitted by --report-json.",
   "ruleRequirements": {
     "K1": [
       "carrier header",
