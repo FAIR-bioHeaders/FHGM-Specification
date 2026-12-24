@@ -121,12 +121,39 @@ def _single_line_index(lines, prefix, what):
     return found[0]
 
 
+def _split_terminator(line):
+    """(content, terminator) so every rewrite preserves the source's line ending."""
+    stripped = line.rstrip(b"\r\n")
+    return stripped, line[len(stripped):]
+
+
 def _quote_style(value_bytes):
     quote = value_bytes[:1] if value_bytes[:1] in (b'"', b"'") else b""
     if quote and not value_bytes.rstrip(b"\r\n").endswith(quote):
         raise DerivationError(
             f"unbalanced quoting on an identity line: {value_bytes.decode().strip()!r}")
     return quote
+
+
+def _identity_value(line, prefix, what):
+    """The exact value of an identity line, refusing trailing text.
+
+    Returns (value, quote, terminator). A quoted value must end at its closing
+    quote; an unquoted value must contain no whitespace, so a line carrying a
+    trailing comment or padding refuses instead of silently dropping it.
+    """
+    content, terminator = _split_terminator(line)
+    value = content[len(prefix):]
+    quote = _quote_style(value)
+    if quote:
+        inner = value[len(quote):-len(quote)]
+        if quote in inner:
+            raise DerivationError(f"trailing text after the quoted value on {what}: "
+                                  f"{content.decode().strip()!r}")
+    elif re.search(rb"\s", value):
+        raise DerivationError(f"trailing text on the unquoted {what} line: "
+                              f"{content.decode().strip()!r}")
+    return value, quote, terminator
 
 
 def apply_taxon_uri_policy(lines, documented_taxon_uris=None):
@@ -169,30 +196,32 @@ def apply_taxon_uri_policy(lines, documented_taxon_uris=None):
             block.append(lines[end])
             end += 1
         text = b"".join(block).decode()
-        if "uri:" in text:
+        if re.search(r"^#~  uri:", text, re.M):
             return lines, None, "uri-present"
-        match = re.search(r"#~  name:\s*(.+)", text)
+        match = re.search(r"^#~  name:\s*(.+)$", text, re.M)
         if not match:
             raise DerivationError("block-form taxon without a name line: refusing to derive")
         name = match.group(1).strip().strip("\"'")
         uri, policy = resolve(name)
+        _, terminator = _split_terminator(block[-1]) if block else (None, b"\n")
         lines = list(lines)
-        lines.insert(end, b"#~  uri: " + uri.encode() + b"\n")
+        lines.insert(end, b"#~  uri: " + uri.encode() + (terminator or b"\n"))
         return lines, uri, policy
     # Flow form: `#~taxon: {"name":"Synthetic example"}` on one line.
     if not (rest.startswith(b"{") and rest.endswith(b"}")):
         raise DerivationError(f"unrecognised taxon line form: {line.decode().strip()!r}")
     mapping = rest[1:-1]
-    if b'"uri"' in mapping:
+    if re.search(rb'"uri"\s*:', mapping):
         return lines, None, "uri-present"
     name_match = re.search(rb'"name"\s*:\s*"([^"]*)"', mapping)
     if not name_match:
         raise DerivationError(f"flow taxon without a double-quoted name: {line.decode().strip()!r}")
     name = name_match.group(1).decode()
     uri, policy = resolve(name)
+    _, terminator = _split_terminator(line)
     new_mapping = b"{" + mapping.rstrip() + b',"uri":"' + uri.encode() + b'"}'
     lines = list(lines)
-    lines[idx] = TAXON_PREFIX + b" " + new_mapping + b"\n"
+    lines[idx] = TAXON_PREFIX + b" " + new_mapping + terminator
     return lines, uri, policy
 
 
@@ -246,11 +275,17 @@ def apply_replacements(lines, replacements):
 
 
 def tamper_payload_comment(lines):
-    """Insert one comment line before the first feature row (post-conversion)."""
+    """Insert one comment line before the first feature row (post-conversion).
+
+    The inserted line takes the terminator of the line it precedes, so a CRLF
+    file is not given a mixed-ending line.
+    """
     for i, line in enumerate(lines):
         if not line.startswith(b"#"):
+            _, terminator = _split_terminator(line)
+            content, _ = _split_terminator(TAMPER_LINE)
             lines = list(lines)
-            lines.insert(i, TAMPER_LINE)
+            lines.insert(i, content + (terminator or b"\n"))
             return lines
     raise DerivationError("no feature payload found to tamper")
 
@@ -293,8 +328,9 @@ def derive_candidate(data, *, checksum_outcome, keep_citation=False, add_taxon_u
 
     method = "citation-preserved" if keep_citation else "candidate-rewrite"
     if not keep_citation:
-        quote = _quote_style(lines[schema_at][len(SCHEMA_PREFIX):])
-        lines[schema_at] = SCHEMA_PREFIX + quote + CANDIDATE_CITATION.encode() + quote + b"\n"
+        _, quote, terminator = _identity_value(lines[schema_at], SCHEMA_PREFIX, "#~schema")
+        lines[schema_at] = (SCHEMA_PREFIX + quote + CANDIDATE_CITATION.encode() + quote
+                            + terminator)
         changes.append(f"schema citation -> {CANDIDATE_CITATION}")
     else:
         changes.append("schema citation preserved (the citation is the defect)")
@@ -302,8 +338,8 @@ def derive_candidate(data, *, checksum_outcome, keep_citation=False, add_taxon_u
     old_version_line = lines[version_at]
     new_version_line = re.sub(rb"(?<=['\"])(?:1\.1|1\.2)(?=['\"])", b"2.0", old_version_line)
     if new_version_line == old_version_line:
-        vquote = _quote_style(old_version_line[len(VERSION_PREFIX):])
-        new_version_line = VERSION_PREFIX + vquote + CANDIDATE_VERSION.encode() + vquote + b"\n"
+        _, vquote, vterm = _identity_value(old_version_line, VERSION_PREFIX, "#~schemaVersion")
+        new_version_line = VERSION_PREFIX + vquote + CANDIDATE_VERSION.encode() + vquote + vterm
     if new_version_line == old_version_line:
         raise DerivationError("schemaVersion line did not move to 2.0")
     lines[version_at] = new_version_line
@@ -315,12 +351,13 @@ def derive_candidate(data, *, checksum_outcome, keep_citation=False, add_taxon_u
         if not (rest.startswith(b"{") and rest.endswith(b"}")):
             raise DerivationError("taxon_uri_override supports flow-form taxon lines only")
         mapping = rest[1:-1]
-        if b'"uri"' in mapping:
+        if re.search(rb'"uri"\s*:', mapping):
             mapping = re.sub(rb'"uri"\s*:\s*"[^"]*"',
                              b'"uri":"' + taxon_uri_override.encode() + b'"', mapping)
         else:
             mapping = mapping.rstrip() + b',"uri":"' + taxon_uri_override.encode() + b'"'
-        lines[idx] = TAXON_PREFIX + b" {" + mapping + b"}\n"
+        _, terminator = _split_terminator(lines[idx])
+        lines[idx] = TAXON_PREFIX + b" {" + mapping + b"}" + terminator
         changes.append(f"taxon.uri := {taxon_uri_override!r} (control value)")
     elif add_taxon_uri:
         lines, uri, policy = apply_taxon_uri_policy(lines, documented_taxon_uris)
@@ -349,9 +386,14 @@ def derive_candidate(data, *, checksum_outcome, keep_citation=False, add_taxon_u
     if checksum_outcome == "stale":
         changes.append("stated checksum preserved verbatim (sealed stale case)")
     elif checksum_outcome == "verify":
+        # Re-locate the checksum line AFTER every edit: a block-form taxon
+        # insertion shifts line indices, and a stale index would write the
+        # digest over the wrong line.
+        checksum_at = _single_line_index(lines, CHECKSUM_PREFIX, "#~checksum")
+        _, terminator = _split_terminator(lines[checksum_at])
         body = b"".join(line for t, line in enumerate(lines) if t != checksum_at)
         digest = base64.b64encode(hashlib.new("sha512_256", body).digest()).decode()
-        lines[checksum_at] = CHECKSUM_PREFIX + digest.encode() + b"\n"
+        lines[checksum_at] = CHECKSUM_PREFIX + digest.encode() + terminator
         changes.append("checksum recomputed over the derived bytes")
     else:
         raise DerivationError(f"unknown recorded checksum outcome {checksum_outcome!r}")

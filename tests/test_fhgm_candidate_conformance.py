@@ -17,6 +17,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -205,6 +206,68 @@ class TestDerivationAndGuards(unittest.TestCase):
         broken["carried"] = []  # empty suite
         problems = runner.structural_problems(broken, sealed())
         self.assertTrue(any("empty suite" in problem for problem in problems))
+
+
+class TestDerivationRegressionControls(unittest.TestCase):
+    """Regression tests for the reviewed Graphify findings on PR #52."""
+
+    def _minimal(self, taxon_lines, terminator=b"\n", schema_quoted=False):
+        schema = (b'"https://w3id.org/fair-bioheaders/fhgff3/v0.5.0"' if schema_quoted
+                  else b"https://w3id.org/fair-bioheaders/fhgff3/v0.5.0")
+        head = [b"##gff-version 3",
+                b"#~schema: " + schema,
+                b"#~schemaVersion: '1.1'"] + taxon_lines + [b"#~checksum: pending"]
+        payload = [b"toy\tpilot\tgene\t10\t30\t.\t+\t.\tID=toy-a"]
+        lines = [line + terminator for line in head + payload]
+        body = b"".join(line for line in lines if not line.startswith(b"#~checksum:"))
+        import base64
+        import hashlib
+        digest = base64.b64encode(hashlib.new("sha512_256", body).digest()).decode()
+        lines[len(taxon_lines) + 3] = b"#~checksum: " + digest.encode() + terminator
+        return b"".join(lines)
+
+    def test_block_taxon_insertion_keeps_the_checksum_line_and_crlf_endings(self):
+        data = self._minimal([b"#~taxon:", b"#~  name: Synthetic example"],
+                             terminator=b"\r\n")
+        out, method, changes = derive.derive_candidate(data, checksum_outcome="verify")
+        self.assertEqual(method, "candidate-rewrite")
+        self.assertIn(b"#~  uri: https://identifiers.org/taxonomy:32630\r\n", out)
+        # the inserted line must not shift the checksum rewrite onto another line
+        self.assertEqual(out.count(b"#~checksum: "), 1)
+        self.assertEqual(derive.stated_checksum(out), derive.recompute_checksum(out))
+        for line in out.splitlines(keepends=True):
+            self.assertTrue(line.endswith(b"\r\n"), f"lost CRLF: {line!r}")
+        self.assertIn(b"'2.0'\r\n", out)
+
+    def test_block_taxon_value_mentioning_uri_is_not_a_false_positive(self):
+        data = self._minimal([b"#~taxon:", b"#~  name: Synthetic example",
+                              b"#~  note: see uri: docs elsewhere"])
+        out, _, changes = derive.derive_candidate(data, checksum_outcome="verify")
+        self.assertIn(b"#~  uri: https://identifiers.org/taxonomy:32630", out)
+        self.assertEqual(derive.stated_checksum(out), derive.recompute_checksum(out))
+
+    def test_trailing_text_on_identity_lines_refuses_instead_of_dropping(self):
+        data = self._minimal([b'#~taxon: {"name":"Synthetic example"}'])
+        with_trailing = data.replace(
+            b"#~schema: https://w3id.org/fair-bioheaders/fhgff3/v0.5.0\n",
+            b"#~schema: https://w3id.org/fair-bioheaders/fhgff3/v0.5.0 # note\n")
+        with self.assertRaises(derive.DerivationError):
+            derive.derive_candidate(with_trailing, checksum_outcome="verify")
+
+    def test_derivation_refusal_exits_two_with_a_refused_report(self):
+        import unittest.mock as mock
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory) / "report.json"
+            argv = [str(RUNNER), "--offline", "--report-json", str(report)]
+            with mock.patch.object(sys, "argv", argv), \
+                    mock.patch.object(runner, "rebuild_cases",
+                                      side_effect=runner.DerivationError("boom")):
+                with self.assertRaises(SystemExit) as caught:
+                    runner.entrypoint()
+            self.assertEqual(caught.exception.code, 2)
+            recorded = json.loads(report.read_text())
+            self.assertEqual(recorded["status"], "refused")
+            self.assertIn("boom", recorded["reason"])
 
 
 class TestRunnerModes(unittest.TestCase):

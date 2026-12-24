@@ -39,16 +39,16 @@
   },
   "laneModules": {
     "derive_candidate.py": {
-      "sha256": "cca291db5bf9664f5ae0938930593984ecb05dd292fa571795dbd6953e260b80",
-      "size": 16508
+      "sha256": "e14fa6f77976a0ac61c400c3105201d12d1bdbe3467501d326974ee90b6e9707",
+      "size": 18561
     },
     "make_candidate_manifest.py": {
-      "sha256": "3cf39300533ebdb1d3af2a710d79b9591dc096396fb3a5de7ca1fb471f1a9058",
-      "size": 44289
+      "sha256": "8bb184166d0c7ed385a055a04b4db194b4731dd2cce0fcdc2f5f42c924d5e4bb",
+      "size": 44201
     },
     "run_candidate.py": {
-      "sha256": "434ff0ca2abdeeb572e7a8b87c6a8e4ccf817b40b293917eec18d810dc70b429",
-      "size": 38823,
+      "sha256": "4187b384cbd2d8a25776e4562d02f15513573d288865d84191cf1dae61632b97",
+      "size": 38791,
       "note": "pinned here and verified by tests/test_fhgm_candidate_conformance.py; the runner cannot verify its own bytes"
     }
   },

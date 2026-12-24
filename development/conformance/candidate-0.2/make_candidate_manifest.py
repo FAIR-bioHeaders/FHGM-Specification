@@ -354,8 +354,6 @@ def build():
         documented_taxon_uris=documented)
     extra_derivations["opaque-chain-step-b-relinked"] = step_b
     extra_derivations["opaque-chain-step-c-relinked"] = step_c
-    extra_derivations["opaque-chain-step-b-relinked"] = step_b
-    extra_derivations["opaque-chain-step-c-relinked"] = step_c
     chain = {
         "id": "opaque-chain-three-snapshots-relinked",
         "kind": "multi-snapshot-relink-chain",
@@ -688,7 +686,7 @@ def build():
         "controls": len(controls),
         "historyVariants": len(history),
         "historyChainChecks": len(chain["checks"]),
-        "historyAdditionalControls": 2,
+        "historyAdditionalControls": len([tamper_case, wrong_assembly_case]),
         "ledgerEntries": len(ledger_entries),
         "guards": len(guards),
         "modelLayerState": "NOT_RUN blocked-prerequisite until #49 integration (expected "

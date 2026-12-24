@@ -89,11 +89,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # Development evidence for FHGM-Specification #48/#50/#51 over the pinned
-    # Specification PR #331 candidate bytes. Publishes, adopts and registers
-    # nothing; the sealed 1.1/1.2 lanes above are untouched by this job. The
-    # candidate digest is pinned in development/conformance/candidate-0.2/
-    # provenance.json and verified before any evaluation; a moved PR head fails
-    # this job until the pin is re-recorded by review.
+    # Specification PR #331 candidate bytes. "Opt-in" describes the lane's
+    # contract semantics - the candidate is an explicitly opted-into comparison
+    # that publishes, adopts and registers nothing - not CI scheduling: like the
+    # sealed matrix lane, this job runs on every push and pull request so a
+    # moved candidate head, a moved sealed byte or a stale record fails loudly
+    # instead of rotting. The sealed 1.1/1.2 lanes above are untouched by this
+    # job. The candidate digest is pinned in development/conformance/
+    # candidate-0.2/provenance.json and verified before any evaluation; a moved
+    # PR head fails this job until the pin is re-recorded by review.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

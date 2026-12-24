@@ -202,12 +202,11 @@ def structural_problems(manifest, sealed):
         if control["id"] in seen_controls:
             problems.append(f"duplicate control id {control['id']}")
         seen_controls.add(control["id"])
-    for group in ("variants", ):
-        seen = set()
-        for entry in manifest["history"][group]:
-            if entry["id"] in seen:
-                problems.append(f"duplicate history variant id {entry['id']}")
-            seen.add(entry["id"])
+    seen = set()
+    for entry in manifest["history"]["variants"]:
+        if entry["id"] in seen:
+            problems.append(f"duplicate history variant id {entry['id']}")
+        seen.add(entry["id"])
     cases = manifest["history"]["cases"]
     variants = manifest["history"]["variants"]
     if len(cases) != 8:
@@ -341,8 +340,6 @@ def rebuild_cases(manifest, sealed, ledger):
     for variant in manifest["history"]["variants"]:
         case_id = variant["case"]
         sealed_vector = sealed_by_id[case_id]
-        pointers = variant["pointers"] if variant["kind"] == "stale-pointer-converted-predecessor" \
-            else None
         if variant["kind"] == "stale-pointer-converted-predecessor":
             derived = twins[case_id]
         elif variant["kind"] == "explicit-ledger-relinked":
@@ -723,12 +720,17 @@ def main():
     return 0
 
 
-if __name__ == "__main__":
+def entrypoint():
+    """The process wrapper: every refusal becomes the recorded report and exit 2."""
     try:
         raise SystemExit(main())
-    except (Failure, OSError, json.JSONDecodeError) as failure:
+    except (Failure, DerivationError, OSError, json.JSONDecodeError) as failure:
         if REPORT_PATH is not None:
             REPORT_PATH.write_text(json.dumps({"evidenceVersion": 1, "status": "refused",
                                                "reason": str(failure)}, indent=2) + "\n")
         print(f"run_candidate: {failure}", file=sys.stderr)
         raise SystemExit(2)
+
+
+if __name__ == "__main__":
+    entrypoint()
