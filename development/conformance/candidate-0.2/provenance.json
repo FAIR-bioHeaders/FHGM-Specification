@@ -1,0 +1,121 @@
+{
+  "provenanceVersion": 1,
+  "description": "Provenance for the FHGM 0.2 candidate lane (issues #48/#50/#51). This lane is development evidence over a DRAFT candidate: it publishes, adopts and claims nothing, registers no base schema and enables no consumer. run_candidate.py verifies every digest below on each run and refuses to report a pass when a recorded artifact changed under the manifest. The sealed 1.1/1.2 suites and their fixtures are inputs, never targets: nothing sealed is modified.",
+  "candidate": {
+    "type": "FHGFF3",
+    "status": "draft candidate under review in FAIR-bioHeaders-Specification PR #331; NOT a release. Re-check the PR head and this digest before every use; a moved head requires a re-pin and a rebuild of candidate_manifest.json, never a silent re-seal.",
+    "repository": "FAIR-bioHeaders/FAIR-bioHeaders-Specification",
+    "pullRequest": 331,
+    "branch": "016-next-major-contracts",
+    "commit": "7f7c395479a8e99462087ef645328cdbaf2acebf",
+    "path": "fhgff3.json",
+    "size": 31939,
+    "sha256": "976d195f302dc9acaf86335106a58681c699afd6aa7b0528ce64b2f6f1a7a052",
+    "gitBlob": "de3523a0c6bf047c9c78d699dc3175eca12da851",
+    "schemaId": "https://w3id.org/fair-bioheaders/fhgff3/v1.0.0",
+    "schemaVersion": "2.0",
+    "retrievalCommands": [
+      "git -C /path/to/FAIR-bioHeaders-Specification fetch origin pull/331/head",
+      "git -C /path/to/FAIR-bioHeaders-Specification show 7f7c395479a8e99462087ef645328cdbaf2acebf:fhgff3.json > /tmp/fhgff3-candidate-2.0.json",
+      "curl -sfL 'https://raw.githubusercontent.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/7f7c395479a8e99462087ef645328cdbaf2acebf/fhgff3.json' -o /tmp/fhgff3-candidate-2.0.json"
+    ],
+    "retrieved": "2026-12-24",
+    "verification": "Both retrieval routes fetched 2026-12-24 and cmp-verified byte-identical; sha256 and git blob match the digest recorded in issue #49 and the 2026-12-24 read-only projection (issue-review/fhgm-02-carrier-20261224)."
+  },
+  "sealedInputs": {
+    "manifest": {
+      "local": "../manifest.json",
+      "sha256": "9827a8749264228578c60b89fb6189ac9a7643edfac8431a6be615eac8cf0cd4",
+      "size": 113794,
+      "role": "the sealed 1.1 lane: source of every carried vector's bytes, digests, expectations and contexts"
+    },
+    "baseMatrix": {
+      "local": "../base_matrix.json",
+      "sha256": "76e7e8af276fd896431d8e7457fe93b1ced8dc7d551533c4c91736ec16cee12a",
+      "size": 79221,
+      "role": "the sealed 1.2 matrix lane: twin-derivation precedent (identity rewrite, stale preservation, as-committed-1-0)"
+    },
+    "sealedAtCommit": "c71a9b533c780cb131986256a004883f1768e916"
+  },
+  "laneModules": {
+    "derive_candidate.py": {
+      "sha256": "cca291db5bf9664f5ae0938930593984ecb05dd292fa571795dbd6953e260b80",
+      "size": 16508
+    },
+    "make_candidate_manifest.py": {
+      "sha256": "3cf39300533ebdb1d3af2a710d79b9591dc096396fb3a5de7ca1fb471f1a9058",
+      "size": 44289
+    },
+    "run_candidate.py": {
+      "sha256": "434ff0ca2abdeeb572e7a8b87c6a8e4ccf817b40b293917eec18d810dc70b429",
+      "size": 38823,
+      "note": "pinned here and verified by tests/test_fhgm_candidate_conformance.py; the runner cannot verify its own bytes"
+    }
+  },
+  "ncbiSyntheticConstructReceipt": {
+    "taxid": 32630,
+    "scientificName": "synthetic construct",
+    "rank": "SPECIES",
+    "lineage": [
+      1,
+      2787854,
+      28384,
+      81077
+    ],
+    "source": "NCBI Taxonomy via the datasets v2 API",
+    "url": "https://api.ncbi.nlm.nih.gov/datasets/v2/taxonomy/taxon/32630",
+    "verified": "2026-12-24",
+    "response": {
+      "taxonomy_nodes": [
+        {
+          "query": [
+            "32630"
+          ],
+          "taxonomy": {
+            "tax_id": 32630,
+            "organism_name": "synthetic construct",
+            "blast_name": "other sequences",
+            "lineage": [
+              1,
+              2787854,
+              28384,
+              81077
+            ],
+            "rank": "SPECIES",
+            "counts": [
+              {
+                "type": "COUNT_TYPE_ASSEMBLY",
+                "count": 1
+              }
+            ],
+            "genomic_moltype": "dsDNA"
+          }
+        }
+      ]
+    },
+    "role": "the documented synthetic-control identifier this lane adds to URI-less fixtures stating the sealed suites' explicit synthetic label; never applied to a real organism name (the derivation refuses)"
+  },
+  "documentedTaxonIdentifiers": {
+    "Drosophila melanogaster": {
+      "uri": "https://identifiers.org/taxonomy:7227",
+      "source": "stated by the sealed dmel4 real-data fixtures themselves (harvested from sealed bytes; see candidate_manifest.json taxonomy.documentedHarvest)"
+    },
+    "Drosophila ananassae": {
+      "uri": "https://identifiers.org/taxonomy:7217",
+      "source": "stated by the sealed S6K real-data fixture itself (harvested from sealed bytes)"
+    }
+  },
+  "toolVersions": {
+    "observationEnvironment": {
+      "python": "3.15.3 (local; CI runs 3.13 per model-conformance.yml)",
+      "fair-bioheaders": "0.14.1 (local baseline receipt) and 0.11.0 (the version model-conformance.yml pins; local ci-equivalent receipt)",
+      "jsonschema": "4.26.0",
+      "gff3-validator": "0.1.0"
+    },
+    "note": "the sealed suite passed 184/184 under both toolchains before this lane was built; the candidate lane's receipts record which toolchain produced them"
+  },
+  "projectionCrossCheck": {
+    "source": "issue-review/fhgm-02-carrier-20261224/projection.csv (read-only projection, 2026-12-24)",
+    "finding": "For s6k-derived-record-fixture (already double-quoted) this lane's derivation is byte-identical to the projection's: stated checksum +fo95wDix/U2QIL2xf/8kaYjzh45WOKFPuUxBsf+Ebo= in both. For the dmel4 pair the projection's checksums (GrJQffCl..., epAruQ//...) are reproduced exactly by the double-quoted variant of the same three-line rewrite (reconstructed and verified 2026-12-24); this lane preserves each source's quoting style per the sealed matrix discipline, which is the only difference. The projection's diagnostic counts (3 base-passing positives, 21+55 missing taxon.uri) are consistent with this lane's clause audit."
+  }
+}

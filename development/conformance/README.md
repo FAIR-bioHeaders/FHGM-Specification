@@ -37,6 +37,13 @@ separation and the actual evidence counts.
   identity-rewritten twin's sealed digest and the layers observed against the
   v0.6.0 base, with an explicit agreement flag per vector (maintainer dual-base
   decision 2026-11-15; see "Base matrix" below).
+- `candidate-0.2/` — the separate FHGM 0.2 candidate lane over the pinned
+  FHGFF3 2.0 **draft candidate** (Specification PR #331; issues #48/#50/#51):
+  its own manifest, derivation, relink ledger, provenance and independent
+  runner, accounting for all 92 sealed vectors plus taxonomy, history and
+  guard controls. Development evidence only: it registers no base, publishes
+  nothing and leaves both sealed lanes untouched. See its
+  [README](candidate-0.2/README.md).
 - `../model/base-schemas.json` — the registry the checker reads: which released
   FHGFF3 bytes are admissible as `--base-schema` candidates and how a carrier's
   declared `schemaVersion` selects among them.

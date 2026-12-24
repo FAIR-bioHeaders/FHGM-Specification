@@ -1,0 +1,234 @@
+# SPDX-License-Identifier: MPL-2.0
+"""Offline integrity checks for the FHGM 0.2 candidate lane (issues #48/#50/#51).
+
+Runs with the standard library alone, alongside test_fhgm_conformance.py, so it
+works in every lane where the sealed suite's offline tests work. These tests
+never run the checker under test and never evaluate the candidate schema (that
+is run_candidate.py's full mode); they verify what a reviewer can check without
+it - that the recorded provenance matches the bytes in the tree, that the
+candidate manifest accounts for every sealed vector exactly once, that every
+recorded identity re-derives from the sealed bytes, that the relink ledger is
+consistent and oldest-first-chain-safe, that the derivation guards refuse, and
+that the fail-closed checks actually fail closed on tampered records.
+"""
+
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFORMANCE = ROOT / "development" / "conformance"
+CANDIDATE = CONFORMANCE / "candidate-0.2"
+RUNNER = CANDIDATE / "run_candidate.py"
+
+
+def _load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+runner = _load("fhgm_run_candidate", RUNNER)
+derive = _load("fhgm_derive_candidate", CANDIDATE / "derive_candidate.py")
+
+
+def manifest():
+    return json.loads((CANDIDATE / "candidate_manifest.json").read_text())
+
+
+def ledger():
+    return json.loads((CANDIDATE / "relink_ledger.json").read_text())
+
+
+def provenance():
+    return json.loads((CANDIDATE / "provenance.json").read_text())
+
+
+def sealed():
+    return json.loads((CONFORMANCE / "manifest.json").read_text())
+
+
+class TestProvenance(unittest.TestCase):
+    def test_lane_modules_match_their_recorded_digests(self):
+        modules = provenance()["laneModules"]
+        for name in ("derive_candidate.py", "make_candidate_manifest.py", "run_candidate.py"):
+            with self.subTest(module=name):
+                data = (CANDIDATE / name).read_bytes()
+                self.assertEqual(modules[name]["sha256"], runner.sha256(data))
+                self.assertEqual(modules[name]["size"], len(data))
+
+    def test_sealed_inputs_match_their_recorded_digests(self):
+        inputs = provenance()["sealedInputs"]
+        for name, path in (("manifest", CONFORMANCE / "manifest.json"),
+                           ("baseMatrix", CONFORMANCE / "base_matrix.json")):
+            with self.subTest(source=name):
+                data = path.read_bytes()
+                self.assertEqual(inputs[name]["sha256"], runner.sha256(data))
+                self.assertEqual(inputs[name]["size"], len(data))
+
+    def test_candidate_pin_is_consistent_everywhere(self):
+        prov = provenance()["candidate"]
+        cand = manifest()["candidate"]
+        self.assertEqual(prov["sha256"], cand["sha256"])
+        self.assertEqual(prov["commit"], cand["commit"])
+        self.assertEqual(len(prov["sha256"]), 64)
+        self.assertIn("NOT a release", prov["status"])
+
+    def test_ncbi_synthetic_construct_receipt_matches_the_derivation_constant(self):
+        receipt = provenance()["ncbiSyntheticConstructReceipt"]
+        self.assertEqual(receipt["taxid"], 32630)
+        self.assertEqual(receipt["scientificName"], "synthetic construct")
+        self.assertIn("32630", receipt["url"])
+        self.assertEqual(
+            manifest()["taxonomy"]["syntheticControlVerification"]["taxid"], 32630)
+        self.assertEqual(derive.SYNTHETIC_TAXON_URI,
+                         "https://identifiers.org/taxonomy:32630")
+
+
+class TestAccounting(unittest.TestCase):
+    def test_every_sealed_vector_is_carried_exactly_once(self):
+        carried = manifest()["carried"]
+        sealed_ids = sorted(vector["id"] for vector in sealed()["vectors"])
+        self.assertEqual(sorted(entry["id"] for entry in carried), sealed_ids)
+        self.assertEqual(len(carried), 92)
+
+    def test_no_duplicate_ids_anywhere_in_the_lane(self):
+        m = manifest()
+        ids = ([e["id"] for e in m["carried"]] + [c["id"] for c in m["controls"]]
+               + [v["id"] for v in m["history"]["variants"]]
+               + [c["id"] for c in m["history"]["chain"]["checks"]]
+               + [a["id"] for a in m["history"]["additionalControls"]])
+        self.assertEqual(len(ids), len(set(ids)))
+
+    def test_each_carried_entry_records_the_full_accounting(self):
+        for entry in manifest()["carried"]:
+            with self.subTest(vector=entry["id"]):
+                for field in ("source", "derivation", "twin", "applicability",
+                              "sealedExpectation", "taxonomy", "layers",
+                              "expectedWhenIntegrated"):
+                    self.assertIn(field, entry)
+                for layer in ("base", "integrity", "gff3"):
+                    self.assertIn(layer, entry["layers"])
+                self.assertIn(entry["derivation"]["method"],
+                              ("candidate-rewrite", "citation-preserved", "as-committed-1-0"))
+                # sealed polarity and rule citation discipline carry over exactly
+                sealed_expected = entry["sealedExpectation"]
+                if sealed_expected["expected"] == "valid":
+                    self.assertTrue(sealed_expected.get("rules"))
+                else:
+                    self.assertTrue(sealed_expected.get("rule"))
+                    self.assertTrue(sealed_expected.get("reason"))
+
+    def test_model_layer_state_is_explicitly_not_run(self):
+        self.assertIn("NOT_RUN", manifest()["summary"]["modelLayerState"])
+        self.assertIn("blocked-prerequisite", manifest()["summary"]["modelLayerState"])
+        for entry in manifest()["carried"]:
+            with self.subTest(vector=entry["id"]):
+                self.assertIn("model", entry["expectedWhenIntegrated"])
+
+    def test_history_covers_exactly_the_eight_positive_pointer_cases(self):
+        m = manifest()
+        sealed_positive_history = sorted(
+            v["id"] for v in sealed()["vectors"]
+            if v["expected"] == "valid" and (v.get("context") or {}).get("predecessors"))
+        self.assertEqual(sorted(m["history"]["cases"]), sealed_positive_history)
+        self.assertEqual(len(sealed_positive_history), 8)
+        for case in sealed_positive_history:
+            kinds = sorted(v["kind"] for v in m["history"]["variants"] if v["case"] == case)
+            self.assertEqual(kinds, ["explicit-ledger-relinked",
+                                     "stale-pointer-converted-predecessor"])
+
+
+class TestLedgerAndChain(unittest.TestCase):
+    def test_ledger_is_consistent(self):
+        self.assertEqual(runner.validate_ledger(ledger()), [])
+
+    def test_ledger_contradiction_is_refused(self):
+        broken = json.loads(json.dumps(ledger()))
+        broken["entries"].append(dict(broken["entries"][0]))
+        problems = runner.validate_ledger(broken)
+        self.assertTrue(any("contradiction" in problem for problem in problems))
+
+    def test_chain_steps_relink_oldest_first_to_verified_identities(self):
+        chain = manifest()["history"]["chain"]
+        steps = chain["steps"]
+        self.assertEqual([s["order"] for s in steps], [1, 2, 3])
+        self.assertEqual(steps[1]["relink"]["to"], steps[0]["identity"]["checksum"])
+        self.assertEqual(steps[2]["relink"]["to"], steps[1]["identity"]["checksum"])
+        # step 3 must NOT cite step 2's plain conversion (the relink changes bytes)
+        ledger_by_file = {e["predecessorFile"]: e for e in ledger()["entries"]}
+        plain_b = ledger_by_file["vectors/valid/opaque-version-b-successor.fhgff3.gff3"]
+        self.assertNotEqual(steps[2]["relink"]["to"], plain_b["converted"]["checksum"])
+
+
+class TestDerivationAndGuards(unittest.TestCase):
+    def test_every_recorded_identity_re_derives_from_the_sealed_bytes(self):
+        problems = runner.verify_sources(manifest()["carried"])
+        self.assertEqual(problems, [])
+        cases, problems = runner.rebuild_cases(manifest(), sealed(), ledger())
+        self.assertEqual(problems, [])
+        self.assertEqual(len(cases), 114)
+
+    def test_all_recorded_guards_refuse(self):
+        self.assertEqual(runner.run_guards(manifest(), sealed(), ledger()), [])
+
+    def test_real_taxon_never_receives_a_fabricated_uri(self):
+        sealed_by_id = {v["id"]: v for v in sealed()["vectors"]}
+        data = (CONFORMANCE / sealed_by_id["noncoding-root-gene"]["file"]).read_bytes()
+        with self.assertRaises(derive.DerivationError) as caught:
+            derive.derive_candidate(data, checksum_outcome="verify",
+                                    documented_taxon_uris={})
+        self.assertIn("no fabricated biological assignments", str(caught.exception))
+
+    def test_stale_sealed_source_refuses_the_lane(self):
+        carried = json.loads(json.dumps(manifest()["carried"]))
+        carried[0]["source"]["sha256"] = "0" * 64
+        problems = runner.verify_sources(carried)
+        self.assertTrue(any("sealed source bytes changed" in problem or "!= recorded" in problem
+                            for problem in problems))
+
+    def test_structural_defects_fail_closed(self):
+        m = manifest()
+        broken = json.loads(json.dumps(m))
+        broken["carried"].append(dict(broken["carried"][0]))  # duplicate id
+        problems = runner.structural_problems(broken, sealed())
+        self.assertTrue(any("duplicate" in problem for problem in problems))
+        broken = json.loads(json.dumps(m))
+        broken["carried"] = broken["carried"][:-1]  # missing vector
+        problems = runner.structural_problems(broken, sealed())
+        self.assertTrue(any("missing" in problem for problem in problems))
+        broken = json.loads(json.dumps(m))
+        broken["carried"] = []  # empty suite
+        problems = runner.structural_problems(broken, sealed())
+        self.assertTrue(any("empty suite" in problem for problem in problems))
+
+
+class TestRunnerModes(unittest.TestCase):
+    def test_offline_run_exits_zero(self):
+        result = subprocess.run([sys.executable, str(RUNNER), "--offline"],
+                                capture_output=True, text=True, cwd=str(CANDIDATE))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("guards refused as recorded", result.stdout)
+
+    def test_full_run_without_candidate_bytes_refuses(self):
+        result = subprocess.run([sys.executable, str(RUNNER)],
+                                capture_output=True, text=True, cwd=str(CANDIDATE))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--candidate-schema", result.stdout + result.stderr)
+
+    @unittest.skipUnless(importlib.util.find_spec("bioheaders"),
+                         "the builder's taxonomy harvest reads headers with the toolkit's "
+                         "strict reader; the stdlib-only lanes skip it and the venv lane runs it")
+    def test_builder_check_mode_confirms_the_committed_records(self):
+        result = subprocess.run(
+            [sys.executable, str(CANDIDATE / "make_candidate_manifest.py"), "--check"],
+            capture_output=True, text=True, cwd=str(CANDIDATE))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
