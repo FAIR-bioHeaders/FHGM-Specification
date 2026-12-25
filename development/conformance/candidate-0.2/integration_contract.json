@@ -1,23 +1,35 @@
 {
-  "contractVersion": 1,
-  "status": "PROPOSED DEFAULT (Bob lane, 2026-12-25), mirroring the interface proposal posted on issue #49 and the existing 0.1 checker CLI. The authoritative shape is pinned from Gloria's reviewed #49 revision before the first integrated run: update this file to her exact flags, add pinnedCheckerRevision, re-record provenance, and run make_candidate_manifest.py --check. Until then the candidate lane's transport/model layers stay NOT_RUN blocked-prerequisite and only --self-test executes (against the in-tree 0.1 checker, sealed expectations).",
-  "pinnedCheckerRevision": null,
+  "contractVersion": 2,
+  "status": "PINNED to Gloria's reviewed PR #53 head ec0e43eab6fb9176f8027cdd717051fdc88c52cf (FHGM-Specification). Gloria's #49 implementation: --fhgm 0.2 contract, --allow-candidate-bases flag, candidate registry base-schemas-fhgff3-2.0-candidate.json (digest-pinned, separate from released base-schemas.json), fhgm-draft-0.2.schema.json (transport overlay with candidate branch), fhgm-model-0.2.schema.json (record contract with closed delta set). Receipt: evidenceVersion 1 shape unchanged, plus fhgmContract and candidateBasesAllowed fields (additive, as promised in #49). Base selection lines for candidates marked [CANDIDATE: open PR bytes, not a release].",
+  "pinnedCheckerRevision": {
+    "repository": "FAIR-bioHeaders/FHGM-Specification",
+    "commit": "ec0e43eab6fb9176f8027cdd717051fdc88c52cf",
+    "file": "development/model/validate_fhgm.py",
+    "sha256": "d9f5d06112899361f3466b8020a5eceb4103a11ea6e0a9a0ecbfc21403421894"
+  },
   "pinnedCheckerRevisionFormat": {
-    "repository": "str: the repository holding the reviewed checker (e.g. FAIR-bioHeaders/FHGM-Specification)",
+    "repository": "str: the repository holding the reviewed checker",
     "commit": "str: the exact reviewed commit (40-hex)",
     "file": "str: repository-relative path to the checker",
-    "sha256": "str: 64-hex digest of that file's bytes; load_contract requires this field and verify_checker_pin compares it with the supplied checker before any run"
+    "sha256": "str: 64-hex digest of that file's bytes"
   },
-  "invocation": ["{python}", "{checker}"],
+  "invocation": [
+    "{python}",
+    "{checker}",
+    "--fhgm",
+    "0.2",
+    "--allow-candidate-bases"
+  ],
   "candidateAdmission": {
-    "flag": "--candidate-base",
-    "note": "explicit opt-in candidate admission; equivalent shapes acceptable per the #49 proposal (e.g. a separate candidate registry file passed by path). Must never be a silent entry in base-schemas.json, must refuse absent or digest-mismatched candidate bytes without fallback, and must print the per-file selection for candidate-cited carriers in the existing 'Base selection:' grammar.",
+    "flag": "--allow-candidate-bases",
+    "boolean": true,
+    "note": "Gloria's actual flag: explicit opt-in boolean. Candidate bytes are supplied via --base-schema (same as released bases), digest-pinned in base-schemas-fhgff3-2.0-candidate.json. The candidate registry is separate from base-schemas.json and never merged by substitution. --allow-candidate-bases requires --fhgm 0.2 (0.1 refuses it).",
     "candidateSchemaSha256": "976d195f302dc9acaf86335106a58681c699afd6aa7b0528ce64b2f6f1a7a052"
   },
   "bases": {
     "flag": "--base-schema",
     "repeat": true,
-    "note": "the registered released bases (v0.5.0, v0.6.0) so unchanged 1.1/1.2 predecessors are judged by their own cited bytes"
+    "note": "released bases (v0.5.0, v0.6.0) plus the candidate bytes (passed as an additional --base-schema); the checker selects per-file by cited URL"
   },
   "predecessors": {
     "flag": "--predecessor",
@@ -36,7 +48,7 @@
   },
   "evidence": {
     "version": 1,
-    "shape": "evidenceVersion 1 receipt: snapshots[] with layers.base/checksum/model/gff3 and rules.K1-K6 (status pass/reject/not-run + reason), fullModel {status, reason}, top-level reason on refusal. The one requested addition (issue #49 coordination): the candidate selection line in the existing 'Base selection:' grammar, so every verdict names the bytes that produced it.",
+    "shape": "evidenceVersion 1 receipt: snapshots[] with layers.base/checksum/model/gff3 and rules.K1-K6 (status pass/reject/not-run + reason), fullModel {status, reason}, top-level reason on refusal. Additive fields: fhgmContract (contract version string), candidateBasesAllowed (bool). The candidate selection line in the Base selection grammar names the bytes (with [CANDIDATE: open PR bytes, not a release] marker for candidates).",
     "selectionLine": "Base selection:"
   }
 }

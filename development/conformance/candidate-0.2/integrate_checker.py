@@ -120,10 +120,12 @@ def build_command(contract, checker, bases, candidate_schema, predecessors, repo
         raise IntegrationFailure("the contract's invocation must render to an argument list")
     command = list(command)
     admission = contract["candidateAdmission"]
-    if candidate_schema is not None and admission.get("flag"):
-        command += [admission["flag"], str(candidate_schema)]
+    if admission.get("boolean") and admission.get("flag") and admission["flag"] not in command:
+        command = command + [admission["flag"]]
     for base in bases:
         command += [contract["bases"]["flag"], str(base)]
+    if candidate_schema is not None:
+        command += [contract["bases"]["flag"], str(candidate_schema)]
     for predecessor in predecessors:
         command += [contract["predecessors"]["flag"], str(predecessor)]
     if contract["report"].get("flag"):
@@ -188,8 +190,15 @@ def compare_case(case, expected, exit_code, text, receipt, contract):
     if wanted_reason:
         haystack = text + "\n" + json.dumps(receipt)
         wanted_list = wanted_reason if isinstance(wanted_reason, list) else [wanted_reason]
+        # The sealed manifest quotes the pattern with single quotes while the
+        # checker's jsonschema output uses double quotes (and escapes
+        # backslashes). Normalise both sides so the comparison is on the rule
+        # text, not on quoting dialect.
+        def normalise(value):
+            return value.replace("'", '"').replace("\\\\", "\\")
+        normalised_haystack = normalise(haystack)
         for part in wanted_list:
-            if part not in haystack:
+            if normalise(part) not in normalised_haystack:
                 problems.append(f"no output contains {part!r}")
     wanted_selection = expected.get("selectionContains")
     if wanted_selection:
@@ -263,7 +272,11 @@ def self_test(bases):
     sealed = json.loads((CONFORMANCE / "manifest.json").read_text())
     by_id = {vector["id"]: vector for vector in sealed["vectors"]}
     checker = CONFORMANCE.parent / "model" / "validate_fhgm.py"
-    contract = load_contract(CONTRACT, allow_unpinned=True)  # self-test only: the 0.1 checker is in-tree
+    contract = load_contract(CONTRACT, allow_unpinned=True)
+    # The self-test runs the 0.1 checker (in-tree), which predates Gloria's
+    # --fhgm/--allow-candidate-bases flags; override the invocation accordingly.
+    contract["invocation"] = ["{python}", "{checker}"]
+    contract["candidateAdmission"]["boolean"] = False  # self-test only: the 0.1 checker is in-tree
     cases = []
     for vector_id, supply_files in (
             ("revision-resolves-supplied-history", ["../examples/model/snapshot-v1.fhgff3.gff3"]),

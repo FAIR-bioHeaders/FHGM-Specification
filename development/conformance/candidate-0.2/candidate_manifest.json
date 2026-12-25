@@ -1156,7 +1156,7 @@
       "expectedWhenIntegrated": {
         "selection": "reject: raw main is not a registered release and the candidate registry must not answer to it (B1)",
         "transportK1": "reject (selection precedes the overlay)",
-        "model": "reject",
+        "model": "not-run",
         "reason": "which no registered FHGFF3 base release answers to",
         "basis": "#49: reject unsupported, ambiguous, mismatched or missing inputs without fallback; identical to the sealed matrix expectation for this vector"
       }
@@ -2340,7 +2340,7 @@
       "expectedWhenIntegrated": {
         "selection": "candidate 2.0 bytes selected by the https://w3id.org/fair-bioheaders/fhgff3/v1.0.0 citation",
         "transportK1": "accept (0.2 overlay branch pairing the v1.0.0 citation set with schemaVersion 2.0)",
-        "model": "reject",
+        "model": "not-run",
         "basis": "records, pointers and feature bytes are unchanged by derivation, so K2-K6 operate on identical content; supplied predecessors are the unchanged sealed originals, each judged by its own cited base (mixed-carrier chain)",
         "reason": "Ambiguous model ID"
       },
@@ -3405,7 +3405,7 @@
       "expectedWhenIntegrated": {
         "selection": "candidate 2.0 bytes selected by the https://w3id.org/fair-bioheaders/fhgff3/v1.0.0 citation",
         "transportK1": "accept (0.2 overlay branch pairing the v1.0.0 citation set with schemaVersion 2.0)",
-        "model": "reject",
+        "model": "not-run",
         "basis": "records, pointers and feature bytes are unchanged by derivation, so K2-K6 operate on identical content; supplied predecessors are the unchanged sealed originals, each judged by its own cited base (mixed-carrier chain)",
         "reason": "File checksum mismatch"
       }
@@ -3456,7 +3456,7 @@
       "expectedWhenIntegrated": {
         "selection": "the file cites a registered 1.1/1.2 release and is judged by those bytes, exactly as in the sealed lane",
         "transportK1": "reject",
-        "model": "reject",
+        "model": "not-run",
         "reason": "which no registered FHGFF3 base release answers to",
         "basis": "unchanged bytes; the checker under review keeps its 0.1 behaviour for registered releases"
       }
@@ -3507,7 +3507,7 @@
       "expectedWhenIntegrated": {
         "selection": "the file cites a registered 1.1/1.2 release and is judged by those bytes, exactly as in the sealed lane",
         "transportK1": "reject",
-        "model": "reject",
+        "model": "not-run",
         "reason": "'x-fhgm-models' should not be valid under",
         "basis": "unchanged bytes; the checker under review keeps its 0.1 behaviour for registered releases"
       }
@@ -5154,7 +5154,7 @@
         "gff3": "accept"
       },
       "expectedWhenIntegrated": {
-        "model": "reject",
+        "model": "not-run",
         "reasonContains": "'uri' is a required property",
         "basis": "the candidate base rejects before any model rule runs"
       }
@@ -5195,7 +5195,7 @@
         "gff3": "accept"
       },
       "expectedWhenIntegrated": {
-        "model": "reject",
+        "model": "not-run",
         "reasonContains": "does not match",
         "basis": "the candidate base rejects before any model rule runs"
       }

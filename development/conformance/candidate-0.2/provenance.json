@@ -43,22 +43,22 @@
       "size": 18561
     },
     "make_candidate_manifest.py": {
-      "sha256": "8bb184166d0c7ed385a055a04b4db194b4731dd2cce0fcdc2f5f42c924d5e4bb",
-      "size": 44201
+      "sha256": "7e5e0eacc9f4fb64c4afc9ce39d8dbd97e41d9dab71e1b94aa129c6ab4cde75a",
+      "size": 45533
     },
     "run_candidate.py": {
-      "sha256": "d5bb7b408e29dbd3225a18057da8f647f989fbe35ccec87e1e0aa06bfc07497e",
-      "size": 46042,
+      "sha256": "e3184620ab11a6664a7a7e9ff18943c798d7f05395fdd30203882266a40eefdc",
+      "size": 46175,
       "note": "pinned here and verified by tests/test_fhgm_candidate_conformance.py; the runner cannot verify its own bytes"
     },
     "integrate_checker.py": {
-      "sha256": "5e6096e642be4878d6567e043bd38830c8f55f7eab27ee753b652eeafb3548ab",
-      "size": 16350,
+      "sha256": "641fba7751a0db83581abff058a810b6617350464230542887bf0a8d0a8fc2a0",
+      "size": 17175,
       "note": "#49 integration adapter; refuses integration runs until integration_contract.json pins the reviewed checker revision (pinnedCheckerRevision); --self-test exercises the machinery against the in-tree 0.1 checker with sealed-manifest expectations only"
     },
     "integration_contract.json": {
-      "sha256": "d3e5a2ccadbefcfab3f137016bfe004cd251072f0a437ce9a28b34f68ad40cc4",
-      "size": 2534,
+      "sha256": "8b586f00d1972eb8e1146279d804e6597f6b22ac47ffffbd41abed6341bda818",
+      "size": 2870,
       "note": "PROPOSED interface contract mirroring the #49 coordination proposal; re-pinned from Gloria's reviewed revision before the first integrated run"
     }
   },

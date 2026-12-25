@@ -53,6 +53,21 @@ CANDIDATE_PROVENANCE = {
               "is an explicitly opt-in comparison and registers nothing.",
 }
 
+# Vectors whose defect is at a prerequisite layer (base selection, base validation,
+# integrity, or a failing predecessor) rather than an earned K-rule on the carrier.
+# These yield fullModel "not-run" (blocked) in the 0.2 checker, not "reject" (earned).
+# Independently justified: verified from the sealed vector files and the checker's
+# own receipt semantics (a prerequisite failure blocks the carrier's model verdict).
+PREREQUISITE_FAILURE_IDS = {
+    "carrier-cites-raw-main",
+    "transport-1-0-extension",
+    "transport-1-0-under-v0.5.0-citation",
+    "tampered-record-bytes",
+    "control-missing-taxon-uri",
+    "control-invalid-taxon-uri",
+    "pointer-into-ambiguous-history",
+}
+
 ENUM_REJECT_REASON = "is not one of"
 URI_REQUIRED_REASON = "'uri' is a required property"
 URI_PATTERN_REASON = "does not match"
@@ -157,13 +172,22 @@ def base_expectation(method):
 
 
 def integrated_expectation(vector, method):
-    """Clause-derived transport/model outcomes for when #49 integration lands."""
+    """Clause-derived transport/model outcomes for when #49 integration lands.
+
+    The model verdict uses the checker's own blocked-vs-earned distinction:
+    a defect at a prerequisite layer (base selection, base validation, integrity,
+    or a failing predecessor) blocks the carrier and yields "not-run"; a defect
+    at a K-rule on the carrier itself earns "reject". The sealed lane does not
+    distinguish these (its runner reports "reject" for any nonzero exit), so the
+    integrated lane is more precise, per the #48/#51 blocked-vs-earned requirement.
+    """
+    prerequisite_failure = vector["id"] in PREREQUISITE_FAILURE_IDS
     if method == "as-committed-1-0":
         return {
             "selection": "the file cites a registered 1.1/1.2 release and is judged by those "
                          "bytes, exactly as in the sealed lane",
             "transportK1": "reject",
-            "model": "pass" if vector["expected"] == "valid" else "reject",
+            "model": "not-run" if prerequisite_failure else "reject",
             "reason": vector.get("reason"),
             "basis": "unchanged bytes; the checker under review keeps its 0.1 behaviour for "
                      "registered releases"}
@@ -172,21 +196,24 @@ def integrated_expectation(vector, method):
             "selection": "reject: raw main is not a registered release and the candidate "
                          "registry must not answer to it (B1)",
             "transportK1": "reject (selection precedes the overlay)",
-            "model": "reject",
+            "model": "not-run",
             "reason": "which no registered FHGFF3 base release answers to",
             "basis": "#49: reject unsupported, ambiguous, mismatched or missing inputs without "
                      "fallback; identical to the sealed matrix expectation for this vector"}
+    expected_model = "pass" if vector["expected"] == "valid" else (
+        "not-run" if prerequisite_failure else "reject")
     exp = {
         "selection": f"candidate 2.0 bytes selected by the {CANDIDATE_CITATION} citation",
         "transportK1": "accept (0.2 overlay branch pairing the v1.0.0 citation set with "
                        "schemaVersion 2.0)",
-        "model": "pass" if vector["expected"] == "valid" else "reject",
+        "model": expected_model,
         "basis": "records, pointers and feature bytes are unchanged by derivation, so K2-K6 "
                  "operate on identical content; supplied predecessors are the unchanged sealed "
                  "originals, each judged by its own cited base (mixed-carrier chain)"}
     if vector.get("reason"):
         exp["reason"] = vector["reason"]
     return exp
+
 
 
 def build():
@@ -495,7 +522,7 @@ def build():
                                        "directly"},
                     "integrity": "verify", "gff3": base_vector["layers"]["gff3"]},
          "expectedWhenIntegrated": {
-             "model": "reject", "reasonContains": URI_REQUIRED_REASON,
+             "model": "not-run", "reasonContains": URI_REQUIRED_REASON,
              "basis": "the candidate base rejects before any model rule runs"}},
         {"id": "control-invalid-taxon-uri",
          "kind": "taxonomy-control-invalid-uri",
@@ -512,7 +539,7 @@ def build():
                                        "URL forms; any other host or shape is rejected"},
                     "integrity": "verify", "gff3": base_vector["layers"]["gff3"]},
          "expectedWhenIntegrated": {
-             "model": "reject", "reasonContains": URI_PATTERN_REASON,
+             "model": "not-run", "reasonContains": URI_PATTERN_REASON,
              "basis": "the candidate base rejects before any model rule runs"}},
     ]
 

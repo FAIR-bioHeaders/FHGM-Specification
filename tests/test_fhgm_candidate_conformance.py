@@ -283,11 +283,15 @@ class TestIntegrationAdapter(unittest.TestCase):
     """
 
     def test_unpinned_contract_refuses_integration(self):
-        contract = json.loads((CANDIDATE / "integration_contract.json").read_text())
-        self.assertIsNone(contract["pinnedCheckerRevision"])
-        with self.assertRaises(adapter.IntegrationFailure) as caught:
-            adapter.load_contract()
-        self.assertIn("pinnedCheckerRevision", str(caught.exception))
+        import tempfile as _tempfile
+        with _tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "contract.json"
+            unpinned = json.loads((CANDIDATE / "integration_contract.json").read_text())
+            unpinned["pinnedCheckerRevision"] = None
+            path.write_text(json.dumps(unpinned))
+            with self.assertRaises(adapter.IntegrationFailure) as caught:
+                adapter.load_contract(path)
+            self.assertIn("pinnedCheckerRevision", str(caught.exception))
 
     def test_pinned_contract_with_mismatched_checker_digest_refuses(self):
         contract = json.loads((CANDIDATE / "integration_contract.json").read_text())
@@ -312,8 +316,9 @@ class TestIntegrationAdapter(unittest.TestCase):
     def test_self_test_validates_the_contract_through_the_loader(self):
         contract = adapter.load_contract(CANDIDATE / "integration_contract.json",
                                         allow_unpinned=True)
-        self.assertEqual(contract["contractVersion"], 1)
+        self.assertEqual(contract["contractVersion"], 2)
         self.assertIn("invocation", contract)
+        self.assertIsNotNone(contract["pinnedCheckerRevision"])
 
     def test_incomplete_contract_refuses(self):
         import tempfile as _tempfile
@@ -326,7 +331,7 @@ class TestIntegrationAdapter(unittest.TestCase):
     def test_command_renders_placeholders_and_flags(self):
         contract = {
             "invocation": ["python3", "{checker}"],
-            "candidateAdmission": {"flag": "--candidate-base"},
+            "candidateAdmission": {"flag": "--allow-candidate-bases", "boolean": True},
             "bases": {"flag": "--base-schema"},
             "predecessors": {"flag": "--predecessor"},
             "report": {"flag": "--report-json"},
@@ -339,8 +344,8 @@ class TestIntegrationAdapter(unittest.TestCase):
             Path("/c/candidate.json"), [Path("/p/pred0.gff3")], Path("/r/receipt.json"),
             Path("/c/carrier.gff3"))
         self.assertEqual(command[:2], ["python3", "/x/checker.py"])
-        self.assertIn("--candidate-base", command)
-        self.assertEqual(command.count("--base-schema"), 2)
+        self.assertIn("--allow-candidate-bases", command)
+        self.assertEqual(command.count("--base-schema"), 3)  # 2 released + candidate
         self.assertEqual(command.count("--predecessor"), 1)
         self.assertEqual(command[-1], "/c/carrier.gff3")
 

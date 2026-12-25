@@ -579,7 +579,10 @@ class CandidateLanes:
 
 def reasons_contain(text, expected):
     wanted = expected if isinstance(expected, list) else [expected]
-    return all(part in text for part in wanted)
+    def normalise(value):
+        return value.replace("'", '"').replace("\\\\", "\\")
+    haystack = normalise(text)
+    return all(normalise(part) in haystack for part in wanted)
 
 
 def observe_case(case, lanes):
