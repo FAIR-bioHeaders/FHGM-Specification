@@ -1,0 +1,35 @@
+{
+  "registryVersion": 1,
+  "candidate": true,
+  "status": "NOT A RELEASE. These are draft FHGFF3 2.0 bytes from an OPEN pull request (FAIR-bioHeaders-Specification#331). They are admitted to the FHGM checker only through --allow-candidate-bases, only by this exact-byte digest, and only for the separately identifiable FHGM 0.2 candidate. Selecting rule V7 forbids a draft taking a release form: this file registers no release, and base-schemas.json (the released registry) deliberately does not contain this entry.",
+  "description": "Candidate registry companion to development/model/base-schemas.json for the FHGM 0.2 work (FHGM-Specification#48/#49). One entry per candidate base, keyed by the SHA-256 of the exact candidate bytes. The checker merges this file into its selection ONLY when --allow-candidate-bases is set on a --fhgm 0.2 run; every base-selection line for a candidate entry is marked CANDIDATE so no verdict can read as release evidence. When FHGFF3 2.0 publishes in a shared release, replace this file's use: re-verify the bytes at the release tag, move the identity into base-schemas.json as a tagged release entry in its own reviewed commit, and retire this candidate file as historical evidence without deleting it.",
+  "selectionRule": "Same as the released registry's: the carrier's cited schema URL maps to exactly one entry through its schemaUrls, the cited bytes must have been supplied with --base-schema, and any absent, ambiguous, mismatched or unregistered input is refused - never evaluated against other bytes. The provisional identity https://w3id.org/fair-bioheaders/fhgff3/v1.0.0 is the candidate schema's own $id: it does NOT resolve today, and a carrier citing it is admissible only in candidate mode. The raw URL is pinned to the PR head commit, not to a branch.",
+  "bases": [
+    {
+      "schemaVersion": "2.0",
+      "acceptsSchemaVersions": ["2.0"],
+      "schemaUrls": [
+        "https://w3id.org/fair-bioheaders/fhgff3/v1.0.0",
+        "https://w3id.org/fair-bioheaders/fhgff3/v1.0.0/",
+        "https://raw.githubusercontent.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/7f7c395479a8e99462087ef645328cdbaf2acebf/fhgff3.json"
+      ],
+      "repository": "FAIR-bioHeaders/FAIR-bioHeaders-Specification",
+      "url": "https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification",
+      "pullRequest": 331,
+      "ref": "7f7c395479a8e99462087ef645328cdbaf2acebf",
+      "refNote": "Head commit of the open PR #331 as recorded by FHGM-Specification#49 on 2026-12-24. Re-verify #331's head and this digest before relying on any candidate verdict; if #331 moves, the digest check refuses these stale expectations rather than substituting new bytes silently.",
+      "tagObject": null,
+      "tagNote": "No tag exists for candidate bytes; tagObject stays null and MUST become a real tag entry in base-schemas.json only at publication.",
+      "path": "fhgff3.json",
+      "pinnedSourceUrl": "https://raw.githubusercontent.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/7f7c395479a8e99462087ef645328cdbaf2acebf/fhgff3.json",
+      "retrievalCommand": "curl -fsSL https://raw.githubusercontent.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/7f7c395479a8e99462087ef645328cdbaf2acebf/fhgff3.json -o /tmp/fhgff3-2.0-candidate.json",
+      "size": 31939,
+      "sha256": "976d195f302dc9acaf86335106a58681c699afd6aa7b0528ce64b2f6f1a7a052",
+      "gitBlob": "de3523a0c6bf047c9c78d699dc3175eca12da851",
+      "idDollar": "https://w3id.org/fair-bioheaders/fhgff3/v1.0.0",
+      "retrieved": "2026-12-24",
+      "verification": "Measured 2026-12-24 with curl at the PR head commit and shasum -a 256 (31939 bytes); matches the digest recorded on FHGM-Specification#49 and the readiness assessment issue-review/fhgm-02-carrier-20261224.",
+      "role": "Candidate-only carrier for the FHGM 0.2 work. Never a base for 0.1 verdicts, never part of the released registry, never the target of a silent fallback from a missing released 2.0."
+    }
+  ]
+}

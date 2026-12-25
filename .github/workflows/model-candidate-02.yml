@@ -1,0 +1,96 @@
+name: FHGM 0.2 candidate checker (development evidence, publishes nothing)
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Tests for the --fhgm 0.2 candidate lane of development/model/validate_fhgm.py
+# (FHGM-Specification#48/#49): carrier selection with the CANDIDATE FHGFF3 2.0
+# bytes of open Specification PR #331, the 0.1 -> 0.2 acceptance-delta table,
+# fail-closed candidate admission and cross-carrier predecessor identity.
+# Separate workflow file by design: the sealed lanes live in
+# model-conformance.yml, whose candidate-02 job (Bob's #50/#51 lane) this must
+# not collide with. The candidate base is checked out at its exact recorded
+# commit; the tests re-verify every digest and fail closed on any substitution.
+
+jobs:
+  candidate-02:
+    name: 0.2 candidate contract, selection and history against the pinned bytes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CANDIDATE_COMMIT: 7f7c395479a8e99462087ef645328cdbaf2acebf
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: '3.13'
+      - name: Check out the FHGFF3 1.1 base release (v0.5.0 commit)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: FAIR-bioHeaders/FAIR-bioHeaders-Specification
+          ref: 170e677fbb6726a3f765373dbe1f214820000be7
+          path: .upstream/spec-fhgff3-v0.5.0
+          persist-credentials: false
+      - name: Check out the FHGFF3 1.2 base release (v0.6.0 commit)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: FAIR-bioHeaders/FAIR-bioHeaders-Specification
+          ref: 0ae18b00ee4bd71ab2dc28bae706b0f9d195076b
+          path: .upstream/spec-fhgff3-v0.6.0
+          persist-credentials: false
+      - name: Check out the CANDIDATE FHGFF3 2.0 bytes at the recorded PR #331 head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: FAIR-bioHeaders/FAIR-bioHeaders-Specification
+          ref: ${{ env.CANDIDATE_COMMIT }}
+          path: .upstream/spec-fhgff3-2.0-candidate
+          persist-credentials: false
+      - name: Verify every base against its recorded digest before any run
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          cases = {
+              ".upstream/spec-fhgff3-v0.5.0/fhgff3.json":
+                  "20ce320f5d706f11ed21cdece4dfb56e3568b50be126e25b4016f46f2e8e416c",
+              ".upstream/spec-fhgff3-v0.6.0/fhgff3.json":
+                  "1942be4cefc8b3a2537942c2252b45fbcef87a5532486e4fd0f5d4c540e0fbf9",
+              ".upstream/spec-fhgff3-2.0-candidate/fhgff3.json":
+                  "976d195f302dc9acaf86335106a58681c699afd6aa7b0528ce64b2f6f1a7a052",
+          }
+          for path, want in cases.items():
+              got = hashlib.sha256(open(path, 'rb').read()).hexdigest()
+              assert got == want, f"{path}: {got} != recorded {want}"
+              print(f"digest OK {path}")
+          PY
+      - name: Install the recorded checker environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/fhgm-candidate"
+          "$RUNNER_TEMP/fhgm-candidate/bin/python" -m pip install --quiet \
+            'fair-bioheaders[jsonld]==0.11.0' 'jsonschema==4.26.0'
+      - name: Run the 0.2 candidate tests (all bases supplied, no skips)
+        env:
+          FHGM_BASE_V050: ${{ github.workspace }}/.upstream/spec-fhgff3-v0.5.0/fhgff3.json
+          FHGM_BASE_V060: ${{ github.workspace }}/.upstream/spec-fhgff3-v0.6.0/fhgff3.json
+          FHGM_CANDIDATE_V1: ${{ github.workspace }}/.upstream/spec-fhgff3-2.0-candidate/fhgff3.json
+        run: |
+          "$RUNNER_TEMP/fhgm-candidate/bin/python" -m unittest \
+            -v tests.test_fhgm_02 2>&1 | tee candidate.log
+          grep -q "skipped=0" candidate.log || { echo "candidate tests skipped: bases not wired" >&2; exit 1; }
+          grep -qE "^OK" candidate.log
+      - name: The 0.1 lanes still pass with these checker bytes (regression)
+        run: |
+          "$RUNNER_TEMP/fhgm-candidate/bin/python" development/model/check_draft.py \
+            .upstream/spec-fhgff3-v0.5.0/fhgff3.json \
+            .upstream/spec-fhgff3-v0.6.0/fhgff3.json
+          "$RUNNER_TEMP/fhgm-candidate/bin/python" development/conformance/run_conformance.py \
+            --base-schema .upstream/spec-fhgff3-v0.5.0/fhgff3.json \
+            --base-schema .upstream/spec-fhgff3-v0.6.0/fhgff3.json --matrix
