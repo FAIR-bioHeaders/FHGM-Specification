@@ -289,6 +289,32 @@ class TestIntegrationAdapter(unittest.TestCase):
             adapter.load_contract()
         self.assertIn("pinnedCheckerRevision", str(caught.exception))
 
+    def test_pinned_contract_with_mismatched_checker_digest_refuses(self):
+        contract = json.loads((CANDIDATE / "integration_contract.json").read_text())
+        contract["pinnedCheckerRevision"] = {"repository": "r", "commit": "0" * 40,
+                                            "file": "x.py", "sha256": "1" * 64}
+        # allow_unpinned stays false, so the pin is enforced
+        import tempfile as _tempfile
+        with _tempfile.TemporaryDirectory() as directory:
+            checker = Path(directory) / "checker.py"
+            checker.write_text("print('hi')\n")
+            with self.assertRaises(adapter.IntegrationFailure) as caught:
+                adapter.verify_checker_pin(checker, contract)
+            self.assertIn("digest", str(caught.exception))
+
+    def test_mismatched_checker_exit_code_counts_as_a_problem(self):
+        contract = {"exitCodes": {"pass": 0, "reject": 1, "refused": 2}}
+        expected = {"model": "reject", "reasonContains": "x"}
+        problems, _ = adapter.compare_case(
+            {"id": "t"}, expected, 0, "x", {"fullModel": {"status": "reject"}}, contract)
+        self.assertTrue(any("exit code 0" in p for p in problems))
+
+    def test_self_test_validates_the_contract_through_the_loader(self):
+        contract = adapter.load_contract(CANDIDATE / "integration_contract.json",
+                                        allow_unpinned=True)
+        self.assertEqual(contract["contractVersion"], 1)
+        self.assertIn("invocation", contract)
+
     def test_incomplete_contract_refuses(self):
         import tempfile as _tempfile
         with _tempfile.TemporaryDirectory() as directory:

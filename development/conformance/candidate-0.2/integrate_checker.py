@@ -44,7 +44,7 @@ class IntegrationFailure(Exception):
     """The integrated lane could not be run as recorded."""
 
 
-def load_contract(path=None):
+def load_contract(path=None, allow_unpinned=False):
     contract_path = Path(path) if path else CONTRACT
     try:
         contract = json.loads(contract_path.read_text(encoding="utf-8"))
@@ -54,12 +54,46 @@ def load_contract(path=None):
                   "bases", "predecessors", "report", "carrier", "exitCodes", "evidence"):
         if field not in contract:
             raise IntegrationFailure(f"integration contract lacks {field!r}")
-    if contract.get("pinnedCheckerRevision") is None and not contract.get("allowUnpinned"):
-        raise IntegrationFailure(
-            "the integration contract names no pinnedCheckerRevision: pin the reviewed #49 "
-            "checker revision (repository@commit + file digest) before an integrated run; "
-            "an unpinned checker is refused, never evaluated")
+    if allow_unpinned:
+        contract["allowUnpinned"] = True
+    else:
+        contract.setdefault("allowUnpinned", False)
+    pin = contract.get("pinnedCheckerRevision")
+    if not contract.get("allowUnpinned"):
+        if not isinstance(pin, dict) or not pin.get("sha256"):
+            raise IntegrationFailure(
+                "the integration contract names no pinnedCheckerRevision: pin the reviewed #49 "
+                "checker revision (repository@commit + file sha256) before an integrated run; "
+                "an unpinned checker is refused, never evaluated")
+        # validate the pin's shape
+        if not (isinstance(pin.get("sha256"), str) and len(pin["sha256"]) == 64):
+            raise IntegrationFailure("pinnedCheckerRevision.sha256 must be a 64-hex digest")
     return contract
+
+
+def verify_checker_pin(checker, contract):
+    """Compare the supplied checker's bytes with the contract's pinned revision.
+
+    Refuses any mismatch (and any unpinned contract used without the explicit
+    allowUnpinned override). This is the guard the #49 integration depends on:
+    the candidate lane must never run a checker whose identity differs from the
+    reviewed pin.
+    """
+    if contract.get("allowUnpinned"):
+        return None
+    pin = contract.get("pinnedCheckerRevision")
+    if not isinstance(pin, dict) or not pin.get("sha256"):
+        raise IntegrationFailure("the integration contract names no pinnedCheckerRevision")
+    checker = Path(checker)
+    if not checker.is_file():
+        raise IntegrationFailure(f"no checker at {checker}")
+    actual = sha256(checker.read_bytes())
+    if actual != pin["sha256"]:
+        raise IntegrationFailure(
+            f"checker digest {actual} != pinned {pin['sha256']} "
+            f"(revision {pin.get('commit', '?')}): refusing to run a checker whose bytes "
+            "differ from the reviewed #49 pin")
+    return actual
 
 
 def build_command(contract, checker, bases, candidate_schema, predecessors, report, carrier):
@@ -144,6 +178,9 @@ def compare_case(case, expected, exit_code, text, receipt, contract):
         return problems, {"exit": exit_code, "model": "refused",
                           "reason": receipt.get("reason", "")}
     wanted_model = expected.get("model")
+    if wanted_model in ("pass", "reject") and exit_code != codes[wanted_model]:
+        problems.append(f"exit code {exit_code} != expected {wanted_model} code "
+                        f"{codes[wanted_model]}")
     if wanted_model and observed_model != wanted_model:
         problems.append(f"fullModel {observed_model!r} != expected {wanted_model!r} "
                         f"(reason: {receipt.get('reason', '')[:200]})")
@@ -181,6 +218,7 @@ def run_integrated_cases(cases, checker, contract, bases, candidate_schema):
     if not checker.is_file():
         raise IntegrationFailure(f"no checker at {checker}")
     checker_digest = sha256(checker.read_bytes())
+    verify_checker_pin(checker, contract)
     results = []
     problems = []
     for case in cases:
@@ -225,8 +263,7 @@ def self_test(bases):
     sealed = json.loads((CONFORMANCE / "manifest.json").read_text())
     by_id = {vector["id"]: vector for vector in sealed["vectors"]}
     checker = CONFORMANCE.parent / "model" / "validate_fhgm.py"
-    contract = json.loads(CONTRACT.read_text())
-    contract["allowUnpinned"] = True  # self-test only: the 0.1 checker is in-tree
+    contract = load_contract(CONTRACT, allow_unpinned=True)  # self-test only: the 0.1 checker is in-tree
     cases = []
     for vector_id, supply_files in (
             ("revision-resolves-supplied-history", ["../examples/model/snapshot-v1.fhgff3.gff3"]),

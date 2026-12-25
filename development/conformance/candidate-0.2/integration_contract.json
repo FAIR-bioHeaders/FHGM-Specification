@@ -2,7 +2,12 @@
   "contractVersion": 1,
   "status": "PROPOSED DEFAULT (Bob lane, 2026-12-25), mirroring the interface proposal posted on issue #49 and the existing 0.1 checker CLI. The authoritative shape is pinned from Gloria's reviewed #49 revision before the first integrated run: update this file to her exact flags, add pinnedCheckerRevision, re-record provenance, and run make_candidate_manifest.py --check. Until then the candidate lane's transport/model layers stay NOT_RUN blocked-prerequisite and only --self-test executes (against the in-tree 0.1 checker, sealed expectations).",
   "pinnedCheckerRevision": null,
-  "allowUnpinned": false,
+  "pinnedCheckerRevisionFormat": {
+    "repository": "str: the repository holding the reviewed checker (e.g. FAIR-bioHeaders/FHGM-Specification)",
+    "commit": "str: the exact reviewed commit (40-hex)",
+    "file": "str: repository-relative path to the checker",
+    "sha256": "str: 64-hex digest of that file's bytes; load_contract requires this field and verify_checker_pin compares it with the supplied checker before any run"
+  },
   "invocation": ["{python}", "{checker}"],
   "candidateAdmission": {
     "flag": "--candidate-base",

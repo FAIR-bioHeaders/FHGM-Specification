@@ -52,13 +52,13 @@
       "note": "pinned here and verified by tests/test_fhgm_candidate_conformance.py; the runner cannot verify its own bytes"
     },
     "integrate_checker.py": {
-      "sha256": "8a78eedfd54e961877588dd956089d1a87e0cad17f0f88780ea94bb43c0f6a71",
-      "size": 14589,
+      "sha256": "5e6096e642be4878d6567e043bd38830c8f55f7eab27ee753b652eeafb3548ab",
+      "size": 16350,
       "note": "#49 integration adapter; refuses integration runs until integration_contract.json pins the reviewed checker revision (pinnedCheckerRevision); --self-test exercises the machinery against the in-tree 0.1 checker with sealed-manifest expectations only"
     },
     "integration_contract.json": {
-      "sha256": "7df44adaaeae383dad59bf4b625b49259db835ac4f3ea5e78a583f849dfd340f",
-      "size": 2124,
+      "sha256": "d3e5a2ccadbefcfab3f137016bfe004cd251072f0a437ce9a28b34f68ad40cc4",
+      "size": 2534,
       "note": "PROPOSED interface contract mirroring the #49 coordination proposal; re-pinned from Gloria's reviewed revision before the first integrated run"
     }
   },
