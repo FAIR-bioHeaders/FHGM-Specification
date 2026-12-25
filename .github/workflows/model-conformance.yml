@@ -84,6 +84,71 @@ jobs:
         run: |
           "$RUNNER_TEMP/fhgm-model/bin/python" -m unittest discover -s tests -p test_fhgm_conformance.py -v
 
+  candidate-02:
+    name: FHGM 0.2 candidate lane over the pinned FHGFF3 2.0 draft (independent, opt-in)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Development evidence for FHGM-Specification #48/#50/#51 over the pinned
+    # Specification PR #331 candidate bytes. "Opt-in" describes the lane's
+    # contract semantics - the candidate is an explicitly opted-into comparison
+    # that publishes, adopts and registers nothing - not CI scheduling: like the
+    # sealed matrix lane, this job runs on every push and pull request so a
+    # moved candidate head, a moved sealed byte or a stale record fails loudly
+    # instead of rotting. The sealed 1.1/1.2 lanes above are untouched by this
+    # job. The candidate digest is pinned in development/conformance/
+    # candidate-0.2/provenance.json and verified before any evaluation; a moved
+    # PR head fails this job until the pin is re-recorded by review.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: '3.13'
+      - name: Verify candidate-lane structure, sources, derivations and guards offline
+        run: python3 development/conformance/candidate-0.2/run_candidate.py --offline
+      - name: Run the candidate-lane offline tests
+        run: python3 -m unittest discover -s tests -p test_fhgm_candidate_conformance.py -v
+      - name: Check out the pinned FHGFF3 2.0 candidate revision (Specification PR #331)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: FAIR-bioHeaders/FAIR-bioHeaders-Specification
+          ref: 7f7c395479a8e99462087ef645328cdbaf2acebf
+          path: .upstream/spec-candidate-2.0
+          persist-credentials: false
+      - name: Check out the FHGFF3 1.1 base-schema revision (adapter self-test)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: FAIR-bioHeaders/FAIR-bioHeaders-Specification
+          ref: 170e677fbb6726a3f765373dbe1f214820000be7
+          path: .upstream/spec-fhgff3-v0.5.0
+          persist-credentials: false
+      - name: Install the recorded checker and feature-validator environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/fhgm-candidate"
+          "$RUNNER_TEMP/fhgm-candidate/bin/python" -m pip install --quiet \
+            'fair-bioheaders[jsonld]==0.11.0' 'jsonschema==4.26.0' 'gff3-validator==0.1.0'
+      - name: Verify the committed candidate records re-build identically
+        run: |
+          "$RUNNER_TEMP/fhgm-candidate/bin/python" \
+            development/conformance/candidate-0.2/make_candidate_manifest.py --check
+      - name: Run the candidate lane over the pinned 2.0 bytes
+        run: |
+          "$RUNNER_TEMP/fhgm-candidate/bin/python" \
+            development/conformance/candidate-0.2/run_candidate.py \
+            --candidate-schema .upstream/spec-candidate-2.0/fhgff3.json \
+            --gff3-validate "$RUNNER_TEMP/fhgm-candidate/bin/gff3-validate" \
+            --verbose --report-json "$RUNNER_TEMP/candidate-report.json"
+      - name: Prove the integration adapter machinery on the sealed 1.1 lane
+        run: |
+          "$RUNNER_TEMP/fhgm-candidate/bin/python" \
+            development/conformance/candidate-0.2/integrate_checker.py --self-test \
+            --base-schema .upstream/spec-fhgff3-v0.5.0/fhgff3.json
+      - name: Run the candidate-lane tests against the installed toolkit
+        run: |
+          "$RUNNER_TEMP/fhgm-candidate/bin/python" -m unittest discover -s tests \
+            -p test_fhgm_candidate_conformance.py -v
+
   draft-pin-freshness:
     name: Downstream draft pins still point at these bytes
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

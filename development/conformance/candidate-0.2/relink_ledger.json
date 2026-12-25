@@ -1,0 +1,237 @@
+{
+  "ledgerVersion": 1,
+  "status": "Test-only explicit relinking ledger (issue #51). Maps each sealed predecessor file's original stated checksum to the stated checksum of its candidate-lane conversion. Relinking is explicit, oldest-first, ledger-verified and recomputes every affected checksum; it never rewrites a historical record in place, and resolution makes no curator decision. Production migration remains refused (Tools migrate working-record safeguard).",
+  "entries": [
+    {
+      "predecessorFile": "../examples/contract/minimal.fhgff3.gff3",
+      "predecessorVectors": [
+        "contract-rich-revision-chain"
+      ],
+      "original": {
+        "sha256": "14c37f5d09604d9514f5e98eb0fd289f9434ccce7d199ccdd1588dd011c34f57",
+        "size": 755,
+        "statedChecksum": "/TyPutE5fH7sndxWSSTSL0vaMW83zHhU/LQTcZRH6Z0="
+      },
+      "converted": {
+        "size": 802,
+        "sha256": "a7cde0899429eedfa0c1ae3c0c312f9b3e20d7d6af61187853bc854f2b382839",
+        "checksum": "3EjwKXdPPUuEsyo8nkbgghT+0Ntb7TEUwRJijlMbGjs="
+      },
+      "mapping": {
+        "from": "/TyPutE5fH7sndxWSSTSL0vaMW83zHhU/LQTcZRH6Z0=",
+        "to": "3EjwKXdPPUuEsyo8nkbgghT+0Ntb7TEUwRJijlMbGjs="
+      }
+    },
+    {
+      "predecessorFile": "../examples/dmel4/Dmel_CG11076-Mpv17.snapshot-v1.fhgff3.gff3",
+      "predecessorVectors": [
+        "dmel-pointer-names-neighbor",
+        "dmel-pointer-reuses-version",
+        "dmel-snapshot-v2-resolved"
+      ],
+      "original": {
+        "sha256": "4e8d44ce289c6c891eba183449719d76c6b0f2df4549ec50927c50f7812d86fb",
+        "size": 10096,
+        "statedChecksum": "4o7S2qFElvCqHkK59ZLarK9LGPO4Jwrsn1Ea6LwQZMY="
+      },
+      "converted": {
+        "size": 10096,
+        "sha256": "f1a1aa6d09f812537f1f7aede446e2bf83fa30644573a0e060a3c95e9af7cdfd",
+        "checksum": "pL63z8OrFiKn7MUzdKSEc1lCoWVfgazECf5SJCLREXo="
+      },
+      "mapping": {
+        "from": "4o7S2qFElvCqHkK59ZLarK9LGPO4Jwrsn1Ea6LwQZMY=",
+        "to": "pL63z8OrFiKn7MUzdKSEc1lCoWVfgazECf5SJCLREXo="
+      }
+    },
+    {
+      "predecessorFile": "../examples/model/ambiguous-model-id.fhgff3.gff3",
+      "predecessorVectors": [
+        "pointer-into-ambiguous-history"
+      ],
+      "original": {
+        "sha256": "da09d10bc4da0c6ba9c94b2180372ec1b9b3469996c4dd44e676481048e180e4",
+        "size": 1100,
+        "statedChecksum": "Q4uaux42N2pxeolmFp4awJE5bQKNbrFgYgS+H8fUjmQ="
+      },
+      "converted": {
+        "size": 1147,
+        "sha256": "3f4b29cf4d4c9cd1fc353da30700bc9fe8505fbfe046b4ef1745aae5c67e1876",
+        "checksum": "ipcut0GPrvHy1x/CrSubdDUuDuKy+VjRqSzKjyR+lTo="
+      },
+      "mapping": {
+        "from": "Q4uaux42N2pxeolmFp4awJE5bQKNbrFgYgS+H8fUjmQ=",
+        "to": "ipcut0GPrvHy1x/CrSubdDUuDuKy+VjRqSzKjyR+lTo="
+      }
+    },
+    {
+      "predecessorFile": "../examples/model/pointer-version-mismatch.fhgff3.gff3",
+      "predecessorVectors": [
+        "history-with-unresolved-own-pointer"
+      ],
+      "original": {
+        "sha256": "14d6175b13b6ec86ae84695f95797266034cc3297f5bcfad3c86fef8f4d8cfd1",
+        "size": 1223,
+        "statedChecksum": "b4IGaP/hjEZnUw/gHQs/kCrhmJnJ40c8K3v44nEJvmk="
+      },
+      "converted": {
+        "size": 1270,
+        "sha256": "34215ddf618d179ae91e89f2e3a2ea3788ef8a4a80a6fdba023eefeef8f1508f",
+        "checksum": "R+7WvNuWlSVsjMc5bVElTI4fazGqJKTQwMZqII4Ur4Y="
+      },
+      "mapping": {
+        "from": "b4IGaP/hjEZnUw/gHQs/kCrhmJnJ40c8K3v44nEJvmk=",
+        "to": "R+7WvNuWlSVsjMc5bVElTI4fazGqJKTQwMZqII4Ur4Y="
+      }
+    },
+    {
+      "predecessorFile": "../examples/model/snapshot-v1.fhgff3.gff3",
+      "predecessorVectors": [
+        "gap-pointer-without-recorded-successor",
+        "gap-skip-with-recorded-successor-supplied",
+        "history-with-unresolved-own-pointer",
+        "predecessor-names-neighbor-model",
+        "predecessor-version-mismatch",
+        "predecessor-version-reused",
+        "revision-resolves-supplied-history",
+        "stale-pointer-absent-history"
+      ],
+      "original": {
+        "sha256": "706ec80436e0abf2b25af9f286bc2dd29466150b3a40cb5d4f433e77e6872cfe",
+        "size": 1100,
+        "statedChecksum": "mLL01gudzlxP9lVjGu2XwxFI72RpAXMTEv5q2S9e4UM="
+      },
+      "converted": {
+        "size": 1147,
+        "sha256": "d79c5e29557cfdb7c3d2cc71e70910a49175b4076f5be12c9c61423d83f18935",
+        "checksum": "+rjtCUBbr5YJVeYudv2lFQgjPahJG8zrJO/ja/eGPNE="
+      },
+      "mapping": {
+        "from": "mLL01gudzlxP9lVjGu2XwxFI72RpAXMTEv5q2S9e4UM=",
+        "to": "+rjtCUBbr5YJVeYudv2lFQgjPahJG8zrJO/ja/eGPNE="
+      }
+    },
+    {
+      "predecessorFile": "../examples/model/snapshot-v2.fhgff3.gff3",
+      "predecessorVectors": [
+        "gap-skip-with-recorded-successor-supplied"
+      ],
+      "original": {
+        "sha256": "c42fdf0a84640f55fb0ac476343bf64cbfcbc7ae57410753b2d1fdf1861b23bd",
+        "size": 1223,
+        "statedChecksum": "5bYtJn9PQv+3tG9TNgIzKchJSBDgL8FslgP3QAb601M="
+      },
+      "converted": {
+        "size": 1270,
+        "sha256": "f66ea6c3bb97325b462485fb8dd50e4b6e22f413790e3badaf7489c6c3d6ffef",
+        "checksum": "ncEpH1tmn4El1KHmBFyVDNoTP6To+LyXFlKc4Y3yBos="
+      },
+      "mapping": {
+        "from": "5bYtJn9PQv+3tG9TNgIzKchJSBDgL8FslgP3QAb601M=",
+        "to": "ncEpH1tmn4El1KHmBFyVDNoTP6To+LyXFlKc4Y3yBos="
+      }
+    },
+    {
+      "predecessorFile": "../examples/model/valid-single.fhgff3.gff3",
+      "predecessorVectors": [
+        "changed-file-local-feature-id",
+        "pointer-assembly-link-differs"
+      ],
+      "original": {
+        "sha256": "7f400445754e9a561da6a67c46f9bbaab532001276da998a4758294390bbf367",
+        "size": 923,
+        "statedChecksum": "P+HDA/e5TBwmQagHan7vKSQZGpM7oIa57sPNPE/HOSs="
+      },
+      "converted": {
+        "size": 970,
+        "sha256": "9353fd7515e9ea87d148274087aa222688cf3fbb2a17c7486962561b67d45f9f",
+        "checksum": "5Mxdf7wB0mkL+d7PW/xnl3ngolnSXyB1qb3CcAk3KRA="
+      },
+      "mapping": {
+        "from": "P+HDA/e5TBwmQagHan7vKSQZGpM7oIa57sPNPE/HOSs=",
+        "to": "5Mxdf7wB0mkL+d7PW/xnl3ngolnSXyB1qb3CcAk3KRA="
+      }
+    },
+    {
+      "predecessorFile": "vectors/valid/both-reference-forms.fhgff3.gff3",
+      "predecessorVectors": [
+        "pointer-record-reference-differs"
+      ],
+      "original": {
+        "sha256": "a9720110c88170b21abab6e1c845905ccfb3d482bda5135442a81f539e86fe78",
+        "size": 1215,
+        "statedChecksum": "1P5U+vhOhzH96CZR3tlQwQN8pItGDe63dH3oe0t2aT8="
+      },
+      "converted": {
+        "size": 1262,
+        "sha256": "d5c655bb4010312b048b42b8506c3b69165ab5dfa6f0986440d64fe20de23909",
+        "checksum": "lE6Fiyetl1YU2DzP3yqlMNOX8msW7/cgj/DUg3r0UJ0="
+      },
+      "mapping": {
+        "from": "1P5U+vhOhzH96CZR3tlQwQN8pItGDe63dH3oe0t2aT8=",
+        "to": "lE6Fiyetl1YU2DzP3yqlMNOX8msW7/cgj/DUg3r0UJ0="
+      }
+    },
+    {
+      "predecessorFile": "vectors/valid/opaque-version-a-initial.fhgff3.gff3",
+      "predecessorVectors": [
+        "opaque-version-a-reused",
+        "opaque-version-b-successor"
+      ],
+      "original": {
+        "sha256": "d6ee78cac282422a9b1f0a6076c22663212f7d98704fe517148e89f3b4d6db5c",
+        "size": 958,
+        "statedChecksum": "+BgZ84WDJDoaRAaSc6EY42O51eKnp16F8FVOSKl5GZI="
+      },
+      "converted": {
+        "size": 1005,
+        "sha256": "2845a253e3ca3d6ba8a84ae9b69a5c18f123ef7ae24e42999b2bb8ef16e63ee1",
+        "checksum": "PFSfVCWpuzXUdlTQATC7j5HuUV6b+t3w/CR4MB7lMSw="
+      },
+      "mapping": {
+        "from": "+BgZ84WDJDoaRAaSc6EY42O51eKnp16F8FVOSKl5GZI=",
+        "to": "PFSfVCWpuzXUdlTQATC7j5HuUV6b+t3w/CR4MB7lMSw="
+      }
+    },
+    {
+      "predecessorFile": "vectors/valid/opaque-version-b-successor.fhgff3.gff3",
+      "predecessorVectors": [
+        "opaque-version-a-reused"
+      ],
+      "original": {
+        "sha256": "fbdbcee0786125c24eef39e3b7d60ed663b0beab2f8bda35db3c6f6a4600ab05",
+        "size": 1081,
+        "statedChecksum": "Ra+fTFDObV7AMnP2ytFnjuoGv9C4gISUgUFO87KQ3Xw="
+      },
+      "converted": {
+        "size": 1128,
+        "sha256": "ba0585ecb1e968b8c8ed5636036b935515333880bef0e46ceef051d4e42a131f",
+        "checksum": "xqtT+22Q+tqWAEEBI/lGYVFIRlnMkEiuX0BUp0U5+vE="
+      },
+      "mapping": {
+        "from": "Ra+fTFDObV7AMnP2ytFnjuoGv9C4gISUgUFO87KQ3Xw=",
+        "to": "xqtT+22Q+tqWAEEBI/lGYVFIRlnMkEiuX0BUp0U5+vE="
+      }
+    },
+    {
+      "predecessorFile": "vectors/valid/supplied-external-model-id.fhgff3.gff3",
+      "predecessorVectors": [
+        "pointer-snapshot-lacks-model"
+      ],
+      "original": {
+        "sha256": "008cdf56aded57961bb146d2b6192953a084ed6dd36e65dbbff10f9d3991c048",
+        "size": 984,
+        "statedChecksum": "j17+cBhdN3m1QzJcyrXKkGBEab2LoIvZmgkVOQfe+ZU="
+      },
+      "converted": {
+        "size": 1031,
+        "sha256": "3d202900ad9fa306c6dddc5a0d31514468d6663652b406513ea37c6ca87e5588",
+        "checksum": "wBbT/MR5EykDXltdlRPKg6OUK4tPMqOpsLGgAT8wwSk="
+      },
+      "mapping": {
+        "from": "j17+cBhdN3m1QzJcyrXKkGBEab2LoIvZmgkVOQfe+ZU=",
+        "to": "wBbT/MR5EykDXltdlRPKg6OUK4tPMqOpsLGgAT8wwSk="
+      }
+    }
+  ]
+}
