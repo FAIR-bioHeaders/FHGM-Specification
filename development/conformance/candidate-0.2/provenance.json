@@ -47,9 +47,19 @@
       "size": 44201
     },
     "run_candidate.py": {
-      "sha256": "4187b384cbd2d8a25776e4562d02f15513573d288865d84191cf1dae61632b97",
-      "size": 38791,
+      "sha256": "d5bb7b408e29dbd3225a18057da8f647f989fbe35ccec87e1e0aa06bfc07497e",
+      "size": 46042,
       "note": "pinned here and verified by tests/test_fhgm_candidate_conformance.py; the runner cannot verify its own bytes"
+    },
+    "integrate_checker.py": {
+      "sha256": "8a78eedfd54e961877588dd956089d1a87e0cad17f0f88780ea94bb43c0f6a71",
+      "size": 14589,
+      "note": "#49 integration adapter; refuses integration runs until integration_contract.json pins the reviewed checker revision (pinnedCheckerRevision); --self-test exercises the machinery against the in-tree 0.1 checker with sealed-manifest expectations only"
+    },
+    "integration_contract.json": {
+      "sha256": "7df44adaaeae383dad59bf4b625b49259db835ac4f3ea5e78a583f849dfd340f",
+      "size": 2124,
+      "note": "PROPOSED interface contract mirroring the #49 coordination proposal; re-pinned from Gloria's reviewed revision before the first integrated run"
     }
   },
   "ncbiSyntheticConstructReceipt": {

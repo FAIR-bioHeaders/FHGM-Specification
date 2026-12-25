@@ -56,7 +56,8 @@ def sealed():
 class TestProvenance(unittest.TestCase):
     def test_lane_modules_match_their_recorded_digests(self):
         modules = provenance()["laneModules"]
-        for name in ("derive_candidate.py", "make_candidate_manifest.py", "run_candidate.py"):
+        for name in ("derive_candidate.py", "make_candidate_manifest.py", "run_candidate.py",
+                     "integrate_checker.py", "integration_contract.json"):
             with self.subTest(module=name):
                 data = (CANDIDATE / name).read_bytes()
                 self.assertEqual(modules[name]["sha256"], runner.sha256(data))
@@ -268,6 +269,69 @@ class TestDerivationRegressionControls(unittest.TestCase):
             recorded = json.loads(report.read_text())
             self.assertEqual(recorded["status"], "refused")
             self.assertIn("boom", recorded["reason"])
+
+
+adapter = _load("fhgm_integrate_checker", CANDIDATE / "integrate_checker.py")
+
+
+class TestIntegrationAdapter(unittest.TestCase):
+    """The #49 integration harness: contract discipline and fail-closed guards.
+
+    The full self-test against the current 0.1 checker runs in CI and locally
+    (it needs the toolkit and the registered v0.5.0 bytes); the refusal paths
+    here are stdlib-only.
+    """
+
+    def test_unpinned_contract_refuses_integration(self):
+        contract = json.loads((CANDIDATE / "integration_contract.json").read_text())
+        self.assertIsNone(contract["pinnedCheckerRevision"])
+        with self.assertRaises(adapter.IntegrationFailure) as caught:
+            adapter.load_contract()
+        self.assertIn("pinnedCheckerRevision", str(caught.exception))
+
+    def test_incomplete_contract_refuses(self):
+        import tempfile as _tempfile
+        with _tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "contract.json"
+            path.write_text(json.dumps({"contractVersion": 1}))
+            with self.assertRaises(adapter.IntegrationFailure):
+                adapter.load_contract(path)
+
+    def test_command_renders_placeholders_and_flags(self):
+        contract = {
+            "invocation": ["python3", "{checker}"],
+            "candidateAdmission": {"flag": "--candidate-base"},
+            "bases": {"flag": "--base-schema"},
+            "predecessors": {"flag": "--predecessor"},
+            "report": {"flag": "--report-json"},
+            "carrier": {"positional": True},
+            "exitCodes": {"pass": 0, "reject": 1, "refused": 2},
+            "evidence": {},
+        }
+        command = adapter.build_command(
+            contract, Path("/x/checker.py"), [Path("/b/v050.json"), Path("/b/v060.json")],
+            Path("/c/candidate.json"), [Path("/p/pred0.gff3")], Path("/r/receipt.json"),
+            Path("/c/carrier.gff3"))
+        self.assertEqual(command[:2], ["python3", "/x/checker.py"])
+        self.assertIn("--candidate-base", command)
+        self.assertEqual(command.count("--base-schema"), 2)
+        self.assertEqual(command.count("--predecessor"), 1)
+        self.assertEqual(command[-1], "/c/carrier.gff3")
+
+    def test_empty_cases_and_missing_checker_refuse(self):
+        contract = {"allowUnpinned": True, "pinnedCheckerRevision": None,
+                    "invocation": ["python3", "{checker}"],
+                    "candidateAdmission": {}, "bases": {"flag": "--base-schema"},
+                    "predecessors": {"flag": "--predecessor"}, "report": {"flag": "--report-json"},
+                    "carrier": {"positional": True},
+                    "exitCodes": {"pass": 0, "reject": 1, "refused": 2}, "evidence": {}}
+        with self.assertRaises(adapter.IntegrationFailure) as caught:
+            adapter.run_integrated_cases([], Path("x"), contract, [], None)
+        self.assertIn("empty suite", str(caught.exception))
+        with self.assertRaises(adapter.IntegrationFailure) as caught:
+            adapter.run_integrated_cases([{"id": "x"}], Path("/nonexistent/checker.py"),
+                                         contract, [], None)
+        self.assertIn("no checker", str(caught.exception))
 
 
 class TestRunnerModes(unittest.TestCase):

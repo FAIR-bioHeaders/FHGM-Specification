@@ -64,6 +64,7 @@ sys.path.insert(0, str(HERE))
 from derive_candidate import (  # noqa: E402
     CONTROL_ACCESSION_NEW, CONTROL_ACCESSION_OLD, DerivationError, derive_candidate,
     recompute_checksum, sha256, stated_checksum, tamper_converted)
+import integrate_checker  # noqa: E402
 
 CANDIDATE_MANIFEST = HERE / "candidate_manifest.json"
 LEDGER = HERE / "relink_ledger.json"
@@ -154,7 +155,8 @@ def verify_provenance(manifest):
         if record.get("size") != path.stat().st_size:
             problems.append(f"provenance sealedInputs.{name}: size moved")
     modules = provenance.get("laneModules", {})
-    for name in ("derive_candidate.py", "make_candidate_manifest.py"):
+    for name in ("derive_candidate.py", "make_candidate_manifest.py",
+                 "integrate_checker.py", "integration_contract.json"):
         record = modules.get(name, {})
         path = HERE / name
         if not path.is_file():
@@ -433,6 +435,43 @@ def rebuild_cases(manifest, sealed, ledger):
         else:
             problems.append(f"{additional['id']}: unknown additional control kind "
                             f"{additional['kind']!r}")
+    # --- predecessor supplies: resolve every recorded predecessor identity to
+    # actual bytes from the pool of sealed originals and derived artifacts, so
+    # the integration adapter can hand the checker the exact recorded history.
+    # Lookup is by recorded sha256: a supply that matches no artifact, or whose
+    # stated checksum disagrees with its bytes, is a failure, never a guess.
+    pool = {}
+    for vector in sealed["vectors"]:
+        data = vector_path(vector["file"]).read_bytes()
+        pool[sha256(data)] = data
+    for twin in twins.values():
+        pool.setdefault(sha256(twin), twin)
+    for case in cases:
+        pool.setdefault(sha256(case["bytes"]), case["bytes"])
+        for extra in (case.get("predecessorBytes") or {}).values():
+            pool.setdefault(sha256(extra), extra)
+    for case in cases:
+        supplies = []
+        for record in case.get("predecessors") or []:
+            recorded_sha = record.get("sha256")
+            recorded_stated = record.get("statedChecksum") or record.get("checksum")
+            data = pool.get(recorded_sha)
+            if data is None:
+                problems.append(f"{case['id']}: predecessor supply "
+                                f"{record.get('file', record.get('supply', '?'))} sha256 "
+                                f"{recorded_sha!r} matches no sealed or derived artifact")
+                continue
+            if stated_checksum(data) != recorded_stated:
+                problems.append(f"{case['id']}: predecessor supply {recorded_sha[:16]}... states "
+                                f"{stated_checksum(data)!r}, recorded {recorded_stated!r}")
+                continue
+            supplies.append({"label": record.get("supply"), "file": record.get("file"),
+                             "sha256": recorded_sha, "statedChecksum": recorded_stated,
+                             "bytes": data})
+        if len(supplies) != len(case.get("predecessors") or []):
+            problems.append(f"{case['id']}: only {len(supplies)} of "
+                            f"{len(case.get('predecessors') or [])} predecessor supplies resolved")
+        case["predecessorSupplies"] = supplies
     return cases, problems
 
 
@@ -586,6 +625,38 @@ def observe_case(case, lanes):
                       "#49 interface)"}
 
 
+def integrated_expectation(entry, candidate_sha256):
+    """Normalize one manifest entry's expectedWhenIntegrated for the adapter."""
+    expected_when = entry.get("expectedWhenIntegrated") or {}
+    if not expected_when.get("model"):
+        raise Failure(f"{entry.get('id')}: no clause-derived integrated model expectation "
+                      "recorded; the integrated lane refuses cases without one")
+    expectation = {"model": expected_when["model"]}
+    reason = expected_when.get("reasonContains") or expected_when.get("reason")
+    if reason:
+        expectation["reasonContains"] = reason
+    if "candidate 2.0 bytes selected" in (expected_when.get("selection") or ""):
+        expectation["selectionContains"] = candidate_sha256[:16]
+    return expectation
+
+
+def registered_base_problems(base_paths):
+    """Every supplied base must be a registered released base of the 0.1 registry."""
+    registry_path = CONFORMANCE.parent / "model" / "base-schemas.json"
+    registry = json.loads(registry_path.read_text())
+    registered = {record["sha256"]: record for record in registry["bases"]}
+    problems = []
+    for path in base_paths:
+        if not path.is_file():
+            problems.append(f"--base-schema {path}: no such file")
+            continue
+        digest = sha256(path.read_bytes())
+        if digest not in registered:
+            problems.append(f"--base-schema {path} (sha256 {digest[:16]}...) is not a "
+                            "registered released FHGFF3 base")
+    return problems
+
+
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -594,6 +665,18 @@ def main():
     parser.add_argument("--gff3-validate", default=os.environ.get("GFF3_VALIDATE"),
                         help="gff3-validate executable (required in full mode: an expected "
                              "layer must never silently skip)")
+    parser.add_argument("--integrate-checker", type=Path,
+                        help="path to the reviewed #49 candidate-aware checker; switches the "
+                             "transport/model layers from NOT_RUN blocked-prerequisite to "
+                             "observed and compares them with the clause-derived "
+                             "expectedWhenIntegrated outcomes")
+    parser.add_argument("--integration-contract", type=Path,
+                        help="integration contract (default: integration_contract.json beside "
+                             "this runner)")
+    parser.add_argument("--base-schema", type=Path, action="append", default=[],
+                        help="registered released FHGFF3 bases for the integrated lane "
+                             "(v0.5.0 and v0.6.0), so unchanged 1.1/1.2 predecessors are "
+                             "judged by their own cited bytes")
     parser.add_argument("--offline", action="store_true",
                         help="structure, sources, derivations, digests and guards only "
                              "(standard library)")
@@ -705,11 +788,57 @@ def main():
     }
     print("\nCandidate-lane counts: " + "; ".join(f"{k}={v}" for k, v in counts.items()
                                                   if k != "modelLayer"))
-    print(f"model/transport layers: {counts['modelLayer']}")
+
+    integrated_section = None
+    if args.integrate_checker is None:
+        print(f"model/transport layers: {counts['modelLayer']}")
+    if args.integrate_checker is not None:
+        if args.base_schema == []:
+            raise Failure("--integrate-checker requires --base-schema for both registered "
+                          "released bases (mixed-carrier predecessors are judged by their "
+                          "own cited bytes)")
+        base_problems = registered_base_problems(args.base_schema)
+        if base_problems:
+            for problem in base_problems:
+                print(f"FAIL {problem}")
+            raise Failure("the integrated lane refuses unregistered base bytes")
+        contract = integrate_checker.load_contract(args.integration_contract)
+        integrated_cases = []
+        for case in cases:
+            integrated_case = dict(case)
+            integrated_case["integratedExpectation"] = integrated_expectation(
+                case["entry"], candidate_pin)
+            integrated_cases.append(integrated_case)
+        results_i, problems_i, identity = integrate_checker.run_integrated_cases(
+            integrated_cases, args.integrate_checker, contract, args.base_schema,
+            args.candidate_schema)
+        integrated_section = {
+            "identity": identity,
+            "contract": contract.get("pinnedCheckerRevision") or contract.get("status"),
+            "cases": results_i,
+            "counts": {
+                "integratedVisited": len(results_i),
+                "modelPasses": sum(1 for r in results_i if r["actual"]["model"] == "pass"),
+                "modelRejects": sum(1 for r in results_i if r["actual"]["model"] == "reject"),
+                "modelNotRun": sum(1 for r in results_i if r["actual"]["model"] == "not-run"),
+                "refusals": sum(1 for r in results_i if r["actual"]["model"] == "refused"),
+                "parityMismatches": sum(1 for r in results_i if not r["matched"]),
+            },
+        }
+        counts["modelLayer"] = ("OBSERVED through the reviewed #49 checker "
+                                f"(sha256 {identity['checkerSha256'][:16]}...): "
+                                + "; ".join(f"{k}={v}" for k, v in
+                                            integrated_section["counts"].items()))
+        print(f"Integrated transport/model layers: {counts['modelLayer']}")
+        for problem in problems_i:
+            print(f"FAIL integrated: {problem}")
+        failed.extend(sorted({problem.split(':')[0] for problem in problems_i}))
+
     if args.report_json:
         args.report_json.write_text(json.dumps(
             {"evidenceVersion": 1, "status": "mismatch" if failed else "completed",
-             "candidate": manifest["candidate"], "counts": counts, "cases": results},
+             "candidate": manifest["candidate"], "counts": counts, "cases": results,
+             "integrated": integrated_section},
             indent=2) + "\n")
     if failed:
         print(f"\nFAILED {len(failed)} of {len(results)} cases: {', '.join(failed)}")

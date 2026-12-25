@@ -116,6 +116,13 @@ jobs:
           ref: 7f7c395479a8e99462087ef645328cdbaf2acebf
           path: .upstream/spec-candidate-2.0
           persist-credentials: false
+      - name: Check out the FHGFF3 1.1 base-schema revision (adapter self-test)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: FAIR-bioHeaders/FAIR-bioHeaders-Specification
+          ref: 170e677fbb6726a3f765373dbe1f214820000be7
+          path: .upstream/spec-fhgff3-v0.5.0
+          persist-credentials: false
       - name: Install the recorded checker and feature-validator environment
         run: |
           python3 -m venv "$RUNNER_TEMP/fhgm-candidate"
@@ -132,6 +139,11 @@ jobs:
             --candidate-schema .upstream/spec-candidate-2.0/fhgff3.json \
             --gff3-validate "$RUNNER_TEMP/fhgm-candidate/bin/gff3-validate" \
             --verbose --report-json "$RUNNER_TEMP/candidate-report.json"
+      - name: Prove the integration adapter machinery on the sealed 1.1 lane
+        run: |
+          "$RUNNER_TEMP/fhgm-candidate/bin/python" \
+            development/conformance/candidate-0.2/integrate_checker.py --self-test \
+            --base-schema .upstream/spec-fhgff3-v0.5.0/fhgff3.json
       - name: Run the candidate-lane tests against the installed toolkit
         run: |
           "$RUNNER_TEMP/fhgm-candidate/bin/python" -m unittest discover -s tests \
