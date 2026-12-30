@@ -52,8 +52,8 @@
       "note": "pinned here and verified by tests/test_fhgm_candidate_conformance.py; the runner cannot verify its own bytes"
     },
     "integrate_checker.py": {
-      "sha256": "641fba7751a0db83581abff058a810b6617350464230542887bf0a8d0a8fc2a0",
-      "size": 17175,
+      "sha256": "46f938647cf77ab897104f32b9de755c3b48cf078f77004200a54ec636353683",
+      "size": 17337,
       "note": "#49 integration adapter; refuses integration runs until integration_contract.json pins the reviewed checker revision (pinnedCheckerRevision); --self-test exercises the machinery against the in-tree 0.1 checker with sealed-manifest expectations only"
     },
     "integration_contract.json": {

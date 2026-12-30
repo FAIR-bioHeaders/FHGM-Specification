@@ -180,9 +180,11 @@ def compare_case(case, expected, exit_code, text, receipt, contract):
         return problems, {"exit": exit_code, "model": "refused",
                           "reason": receipt.get("reason", "")}
     wanted_model = expected.get("model")
-    if wanted_model in ("pass", "reject") and exit_code != codes[wanted_model]:
+    # A failed prerequisite exits like a rejection, but the model remains unevaluated.
+    exit_outcome = "reject" if wanted_model == "not-run" else wanted_model
+    if exit_outcome in ("pass", "reject") and exit_code != codes[exit_outcome]:
         problems.append(f"exit code {exit_code} != expected {wanted_model} code "
-                        f"{codes[wanted_model]}")
+                        f"{codes[exit_outcome]}")
     if wanted_model and observed_model != wanted_model:
         problems.append(f"fullModel {observed_model!r} != expected {wanted_model!r} "
                         f"(reason: {receipt.get('reason', '')[:200]})")

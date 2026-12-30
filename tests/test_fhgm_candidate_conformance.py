@@ -313,6 +313,23 @@ class TestIntegrationAdapter(unittest.TestCase):
             {"id": "t"}, expected, 0, "x", {"fullModel": {"status": "reject"}}, contract)
         self.assertTrue(any("exit code 0" in p for p in problems))
 
+    def test_blocked_prerequisite_requires_reject_exit(self):
+        contract = adapter.load_contract()
+        expected = {"model": "not-run", "reasonContains": "invalid predecessor"}
+        receipt = {"fullModel": {"status": "not-run"}, "reason": "invalid predecessor"}
+
+        def compare(code):
+            return adapter.compare_case({"id": "blocked"}, expected, code, "", receipt, contract)
+
+        problems, actual = compare(1)
+        self.assertEqual(problems, [])
+        self.assertEqual(actual["model"], "not-run")
+        problems, actual = compare(2)
+        self.assertTrue(problems)
+        self.assertEqual(actual["model"], "refused")
+        problems, _ = compare(0)
+        self.assertTrue(any("exit code 0" in p for p in problems))
+
     def test_self_test_validates_the_contract_through_the_loader(self):
         contract = adapter.load_contract(CANDIDATE / "integration_contract.json",
                                         allow_unpinned=True)
