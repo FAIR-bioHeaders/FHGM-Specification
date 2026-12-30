@@ -82,9 +82,11 @@ jobs:
           FHGM_BASE_V060: ${{ github.workspace }}/.upstream/spec-fhgff3-v0.6.0/fhgff3.json
           FHGM_CANDIDATE_V1: ${{ github.workspace }}/.upstream/spec-fhgff3-2.0-candidate/fhgff3.json
         run: |
+          status=0
           "$RUNNER_TEMP/fhgm-candidate/bin/python" -m unittest \
-            -v tests.test_fhgm_02 > candidate.log 2>&1
+            -v tests.test_fhgm_02 > candidate.log 2>&1 || status=$?
           cat candidate.log
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
           grep -qE "^OK$" candidate.log || { echo "candidate tests did not end in a clean OK" >&2; exit 1; }
           # unittest prints "OK (skipped=N)" only when something skipped: the
           # plain-OK line above IS the zero-skip assertion (bases fully wired).
