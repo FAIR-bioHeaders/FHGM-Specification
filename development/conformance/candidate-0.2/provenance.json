@@ -47,13 +47,13 @@
       "size": 45533
     },
     "run_candidate.py": {
-      "sha256": "e3184620ab11a6664a7a7e9ff18943c798d7f05395fdd30203882266a40eefdc",
-      "size": 46175,
+      "sha256": "14c74d4d7ea0115c8c8c29f28be062e217154580157b67173720a0435176d756",
+      "size": 45943,
       "note": "pinned here and verified by tests/test_fhgm_candidate_conformance.py; the runner cannot verify its own bytes"
     },
     "integrate_checker.py": {
-      "sha256": "46f938647cf77ab897104f32b9de755c3b48cf078f77004200a54ec636353683",
-      "size": 17337,
+      "sha256": "988165fcbd261a2164d9d15ee8428fed82faf4160ee675d875372a07790f472e",
+      "size": 17544,
       "note": "#49 integration adapter; refuses integration runs until integration_contract.json pins the reviewed checker revision (pinnedCheckerRevision); --self-test exercises the machinery against the in-tree 0.1 checker with sealed-manifest expectations only"
     },
     "integration_contract.json": {

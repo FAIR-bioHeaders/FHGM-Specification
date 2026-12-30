@@ -784,9 +784,7 @@ def main():
         "integrityStale": sum(1 for r in results if r["actual"]["integrity"] == "stale"),
         "gff3Accepts": sum(1 for r in results if r["actual"]["gff3"] == "accept"),
         "gff3Rejects": sum(1 for r in results if r["actual"]["gff3"] == "reject"),
-        "modelLayer": "NOT_RUN for every case (blocked prerequisite: the reviewed #49 "
-                      "candidate interface has not landed; expectedWhenIntegrated records the "
-                      "clause-derived outcomes)",
+        "modelLayer": "NOT_RUN for every case (--integrate-checker was not supplied)",
         "guardsExecuted": len(manifest["history"]["guards"]),
     }
     print("\nCandidate-lane counts: " + "; ".join(f"{k}={v}" for k, v in counts.items()
@@ -847,8 +845,7 @@ def main():
         print(f"\nFAILED {len(failed)} of {len(results)} cases: {', '.join(failed)}")
         return 1
     print(f"\nOK: {len(results)} candidate-lane cases matched their clause-derived "
-          "expectations on the owned layers (base, integrity, gff3); transport/model layers "
-          "remain NOT_RUN blocked-prerequisite pending #49.")
+          "expectations on the owned layers (base, integrity, gff3).")
     return 0
 
 

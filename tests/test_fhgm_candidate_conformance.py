@@ -293,6 +293,15 @@ class TestIntegrationAdapter(unittest.TestCase):
                 adapter.load_contract(path)
             self.assertIn("pinnedCheckerRevision", str(caught.exception))
 
+    def test_contract_cannot_grant_itself_the_self_test_override(self):
+        contract = adapter.load_contract()
+        contract["allowUnpinned"] = True
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "contract.json"
+            path.write_text(json.dumps(contract))
+            with self.assertRaises(adapter.IntegrationFailure):
+                adapter.verify_checker_pin(path, adapter.load_contract(path))
+
     def test_pinned_contract_with_mismatched_checker_digest_refuses(self):
         contract = json.loads((CANDIDATE / "integration_contract.json").read_text())
         contract["pinnedCheckerRevision"] = {"repository": "r", "commit": "0" * 40,
@@ -329,6 +338,14 @@ class TestIntegrationAdapter(unittest.TestCase):
         self.assertEqual(actual["model"], "refused")
         problems, _ = compare(0)
         self.assertTrue(any("exit code 0" in p for p in problems))
+
+    def test_relative_inputs_survive_checker_working_directory_change(self):
+        inputs = [Path(name) for name in ("checker.py", "base.json", "candidate.json")]
+        command = adapter.build_command(
+            adapter.load_contract(), inputs[0], inputs[1:2], inputs[2], [],
+            Path("/r/receipt.json"), Path("/c/carrier.gff3"))
+        for item in inputs:
+            self.assertIn(str(item.absolute()), command)
 
     def test_self_test_validates_the_contract_through_the_loader(self):
         contract = adapter.load_contract(CANDIDATE / "integration_contract.json",

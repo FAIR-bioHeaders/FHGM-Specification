@@ -11,8 +11,7 @@ parity gap: it fails this lane and is dispositioned on the owning issue (runner
 or fixture defects are fixed here; checker defects route to #49). It never
 reseals an expectation to match an observation.
 
-Until the reviewed #49 revision lands, this adapter runs only in --self-test
-mode: the adapter machinery (invocation, receipt parsing, exit-code mapping,
+In --self-test mode, the adapter machinery (invocation, receipt parsing, exit-code mapping,
 comparison, fail-closed guards) is exercised against the CURRENT in-tree 0.1
 checker over sealed 1.1 bytes with expectations taken from the SEALED
 manifest - the 0.1 checker's own recorded lane, which the 0.2 integration must
@@ -54,10 +53,8 @@ def load_contract(path=None, allow_unpinned=False):
                   "bases", "predecessors", "report", "carrier", "exitCodes", "evidence"):
         if field not in contract:
             raise IntegrationFailure(f"integration contract lacks {field!r}")
-    if allow_unpinned:
-        contract["allowUnpinned"] = True
-    else:
-        contract.setdefault("allowUnpinned", False)
+    # Only the in-process self-test can opt out of the reviewed checker pin.
+    contract["allowUnpinned"] = allow_unpinned
     pin = contract.get("pinnedCheckerRevision")
     if not contract.get("allowUnpinned"):
         if not isinstance(pin, dict) or not pin.get("sha256"):
@@ -98,6 +95,10 @@ def verify_checker_pin(checker, contract):
 
 def build_command(contract, checker, bases, candidate_schema, predecessors, report, carrier):
     """Materialize one checker invocation from the contract's placeholders."""
+    # The child runs in a temporary directory, away from the caller's inputs.
+    checker = Path(checker).absolute()
+    if candidate_schema is not None:
+        candidate_schema = Path(candidate_schema).absolute()
     substitutions = {
         "python": sys.executable,
         "checker": str(checker),
@@ -123,7 +124,7 @@ def build_command(contract, checker, bases, candidate_schema, predecessors, repo
     if admission.get("boolean") and admission.get("flag") and admission["flag"] not in command:
         command = command + [admission["flag"]]
     for base in bases:
-        command += [contract["bases"]["flag"], str(base)]
+        command += [contract["bases"]["flag"], str(Path(base).absolute())]
     if candidate_schema is not None:
         command += [contract["bases"]["flag"], str(candidate_schema)]
     for predecessor in predecessors:
@@ -277,6 +278,8 @@ def self_test(bases):
     contract = load_contract(CONTRACT, allow_unpinned=True)
     # The self-test runs the 0.1 checker (in-tree), which predates Gloria's
     # --fhgm/--allow-candidate-bases flags; override the invocation accordingly.
+    contract["pinnedCheckerRevision"] = None
+    contract["status"] = "self-test: in-tree checker"
     contract["invocation"] = ["{python}", "{checker}"]
     contract["candidateAdmission"]["boolean"] = False  # self-test only: the 0.1 checker is in-tree
     cases = []
@@ -338,8 +341,7 @@ def main():
         return 1
     print(f"self-test OK: adapter machinery verified against the 0.1 checker "
           f"(sha256 {identity['checkerSha256'][:16]}...) on the sealed lane's own recorded "
-          "expectations; the candidate integration stays NOT_RUN until the reviewed #49 "
-          "revision is pinned in the contract.")
+          "expectations. Candidate integration requires --integrate-checker.")
     return 0
 
 
