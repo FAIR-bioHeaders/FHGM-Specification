@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Model-level checker for the draft FHGM contract v0.1 on FHGFF3 1.1/1.2 files.
+"""Model-level checker for the draft FHGM contracts: v0.1 on FHGFF3 1.1/1.2 files
+(the published-in-direction baseline, the default and byte-identical in behaviour)
+and the separately identifiable v0.2 candidate, which adds the CANDIDATE FHGFF3
+2.0 carrier (open Specification PR #331; FHGM-Specification#48/#49).
 
 Runs three passes over an explicit selection: the released FHGFF3 base schema
 (transport and file identity only), the draft transport overlay
@@ -31,8 +34,15 @@ from jsonschema import Draft202012Validator, FormatChecker, ValidationError
 from yaml import YAMLError
 
 BASE_REGISTRY = Path(__file__).with_name("base-schemas.json")
-TRANSPORT = Path(__file__).with_name("fhgm-draft.schema.json")
-MODEL_CONTRACT = Path(__file__).with_name("fhgm-model.schema.json")
+CANDIDATE_REGISTRY = Path(__file__).with_name("base-schemas-fhgff3-2.0-candidate.json")
+CONTRACTS = {
+    "0.1": {"transport": Path(__file__).with_name("fhgm-draft.schema.json"),
+            "model": Path(__file__).with_name("fhgm-model.schema.json")},
+    "0.2": {"transport": Path(__file__).with_name("fhgm-draft-0.2.schema.json"),
+            "model": Path(__file__).with_name("fhgm-model-0.2.schema.json")},
+}
+TRANSPORT = CONTRACTS["0.1"]["transport"]
+MODEL_CONTRACT = CONTRACTS["0.1"]["model"]
 MODELS = "x-fhgm-models"
 RESOLVABLE = "resolvable"
 UNRESOLVABLE = "unresolvable"
@@ -67,20 +77,37 @@ def _version_key(version):
     return tuple(int(part) for part in version.split("."))
 
 
-def load_registry():
-    """The registered FHGFF3 base releases, keyed by their exact-byte digest."""
+def load_registry(allow_candidate=False):
+    """The registered FHGFF3 bases, keyed by their exact-byte digest.
+
+    Released bytes by default. With allow_candidate, the FHGM 0.2 candidate
+    registry is merged in: its entries carry "candidate": true, describe an
+    open PR rather than a tag, and are the ONLY way these bytes are ever
+    admitted - base-schemas.json itself is never edited by a candidate run.
+    """
     document = json.loads(BASE_REGISTRY.read_bytes())
-    return {record["sha256"]: record for record in document["bases"]}
+    registry = {record["sha256"]: record for record in document["bases"]}
+    if allow_candidate:
+        candidate_document = json.loads(CANDIDATE_REGISTRY.read_bytes())
+        if not candidate_document.get("candidate"):
+            raise ValueError(f"{CANDIDATE_REGISTRY.name}: missing candidate: true marker")
+        for record in candidate_document["bases"]:
+            if record["sha256"] in registry:
+                raise ValueError(
+                    f"{CANDIDATE_REGISTRY.name}: {record['sha256']} is also a released "
+                    "base digest; a candidate must never shadow a release")
+            registry[record["sha256"]] = {**record, "candidate": True}
+    return registry
 
 
-def load_bases(paths):
+def load_bases(paths, allow_candidate=False):
     """Resolve each supplied --base-schema file against the registry.
 
     Returns (digest, record, validator) triples oldest release first. Unknown
-    bytes are refused: a checker run must say which registered release it
-    evaluated.
+    bytes are refused: a checker run must say which registered base it
+    evaluated. Candidate bytes are unknown unless allow_candidate is set.
     """
-    registry = load_registry()
+    registry = load_registry(allow_candidate)
     candidates = []
     for path in paths:
         data = path.read_bytes()
@@ -97,7 +124,7 @@ def load_bases(paths):
     return candidates
 
 
-def choose_base(header, candidates, registry=None):
+def choose_base(header, candidates, registry=None, allow_candidate=False):
     """Pick the supplied base release the carrier's ``schema`` URL cites.
 
     Returns (digest, record, validator, basis). The cited URL is mapped to
@@ -113,7 +140,13 @@ def choose_base(header, candidates, registry=None):
         raise ValueError(
             "The carrier states no schema URL, so no FHGFF3 base release can be selected; "
             "a carrier must cite the released fhgff3.json it follows")
-    registry = load_registry() if registry is None else registry
+    registry = (load_registry(allow_candidate) if registry is None else registry)
+    if len(matches := [r for r in registry.values() if cited in r.get("schemaUrls", [])]) > 1 \
+            and any(r.get("candidate") for r in matches):
+        raise ValueError(
+            f"The carrier cites schema {cited!r}, which answers to more than one registered "
+            "base including a candidate; the candidate must be retired before its provisional "
+            "identity can select bytes")
     matches = [record for record in registry.values() if cited in record["schemaUrls"]]
     if len(matches) != 1:
         raise ValueError(
@@ -124,14 +157,17 @@ def choose_base(header, candidates, registry=None):
     for digest, record, validator in candidates:
         if digest == wanted["sha256"]:
             return digest, record, validator, f"the cited schema URL names {wanted['ref']}"
+    kind = "candidate base" if wanted.get("candidate") else "release"
     raise ValueError(
-        f"The carrier cites the FHGFF3 {wanted['ref']} release, whose bytes were not supplied; "
-        f"pass that release's fhgff3.json with --base-schema (see {BASE_REGISTRY.name})")
+        f"The carrier cites the FHGFF3 {wanted['ref']} {kind}, whose bytes were not supplied; "
+        f"pass that {kind}'s fhgff3.json with --base-schema (see {BASE_REGISTRY.name}"
+        + (f" and {CANDIDATE_REGISTRY.name})" if wanted.get("candidate") else ")"))
 
 
 def describe(record, digest):
+    marker = " [CANDIDATE: open PR bytes, not a release]" if record.get("candidate") else ""
     return (f"{record['repository']}@{record['ref']} {record['path']} "
-            f"(sha256 {digest[:16]}...)")
+            f"(sha256 {digest[:16]}...){marker}")
 
 
 def gene_targets(data):
@@ -251,12 +287,13 @@ def require_target(targets, model):
 
 
 def validate_snapshot(data, candidates, transport, record_contract, label="carrier",
-                      evidence=None):
+                      evidence=None, allow_candidate=False):
     def read_base():
         header = parse_snapshot(data)
         if not isinstance(header, dict):
             raise ValueError("FHGFF3 header metadata must be an object")
-        digest, record, base, basis = choose_base(header, candidates)
+        digest, record, base, basis = choose_base(header, candidates,
+                                                allow_candidate=allow_candidate)
         print(f"Base selection: {label} cites schema {header.get('schema')!r} "
               f"(schemaVersion {header.get('schemaVersion')!r}) -> "
               f"{describe(record, digest)} ({basis})")
@@ -394,15 +431,17 @@ def validate_revisions(header, models, predecessors):
         print(f"model {model_id} version {model['modelVersion']!r}: {verdict} ({detail})")
 
 
-def evaluate(file, base_paths, prior_paths):
+def evaluate(file, base_paths, prior_paths, contract="0.1", allow_candidate=False):
     """Return a receipt and process outcome without inventing unavailable evidence."""
-    receipt = {"evidenceVersion": 1, "status": "refused", "snapshots": [],
+    receipt = {"evidenceVersion": 1, "status": "refused",
+               "fhgmContract": contract, "candidateBasesAllowed": allow_candidate,
+               "snapshots": [],
                "fullModel": {"status": "not-run", "reason": "execution not completed"}}
     try:
-        candidates = load_bases(base_paths)
-        transport = Draft202012Validator(json.loads(TRANSPORT.read_bytes()))
+        candidates = load_bases(base_paths, allow_candidate)
+        transport = Draft202012Validator(json.loads(CONTRACTS[contract]["transport"].read_bytes()))
         record_contract = Draft202012Validator(
-            json.loads(MODEL_CONTRACT.read_bytes()), format_checker=FORMAT_CHECKER)
+            json.loads(CONTRACTS[contract]["model"].read_bytes()), format_checker=FORMAT_CHECKER)
     except (OSError, ValueError, ValidationError) as exc:
         receipt["reason"] = f"unusable execution prerequisite: {exc}"
         return receipt, 2, str(exc)
@@ -410,13 +449,15 @@ def evaluate(file, base_paths, prior_paths):
         carrier = new_snapshot_evidence("carrier")
         receipt["snapshots"].append(carrier)
         header, models = validate_snapshot(file.read_bytes(), candidates, transport,
-                                          record_contract, evidence=carrier)
+                                          record_contract, evidence=carrier,
+                                          allow_candidate=allow_candidate)
         predecessors = {}
         for path in prior_paths:
             prior = new_snapshot_evidence(f"predecessor {path.name}")
             receipt["snapshots"].append(prior)
             snapshot = validate_snapshot(path.read_bytes(), candidates, transport,
-                                         record_contract, label=prior["subject"], evidence=prior)
+                                         record_contract, label=prior["subject"], evidence=prior,
+                                         allow_candidate=allow_candidate)
             predecessors[snapshot[0]["checksum"]] = snapshot
         earned(carrier, "rules", "K6",
                lambda: validate_revisions(header, models, predecessors))
@@ -444,6 +485,14 @@ def evaluate(file, base_paths, prior_paths):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fhgm", choices=sorted(CONTRACTS), default="0.1",
+                        help="FHGM model contract under evaluation (0.1 default; "
+                             "0.2 is the candidate documented in README.md)")
+    parser.add_argument("--allow-candidate-bases", action="store_true",
+                        help="for --fhgm 0.2 only: admit the exact bytes registered in "
+                             "base-schemas-fhgff3-2.0-candidate.json (open PR #331); "
+                             "candidate verdicts are marked CANDIDATE and are never "
+                             "release evidence. 0.1 runs refuse this flag.")
     parser.add_argument("--base-schema", type=Path, action="append", required=True,
                         help="bytes of a released fhgff3.json named in base-schemas.json")
     parser.add_argument("--predecessor", type=Path, action="append", default=[])
@@ -451,7 +500,12 @@ def main():
                         help="write actual layers/per-rule evidence, including refusals")
     parser.add_argument("file", type=Path)
     args = parser.parse_args()
-    receipt, code, message = evaluate(args.file, args.base_schema, args.predecessor)
+    if args.allow_candidate_bases and args.fhgm != "0.2":
+        parser.exit(2, "--allow-candidate-bases applies only to --fhgm 0.2; "
+                       "0.1 admits released FHGFF3 bases only\n")
+    receipt, code, message = evaluate(args.file, args.base_schema, args.predecessor,
+                                      contract=args.fhgm,
+                                      allow_candidate=args.allow_candidate_bases)
     if args.report_json:
         args.report_json.write_text(json.dumps(receipt, indent=2) + "\n")
     if code:

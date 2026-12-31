@@ -51,11 +51,24 @@
   },
   "contractArtifacts": [
     {
-      "local": "development/model/fhgm-model.schema.json",
-      "role": "native record contract (K2)",
-      "size": 11522,
-      "sha256": "b7075e5872e0a5ffce5ae61c590ce182f1f219fa269413cad3b1a966753cfeae",
-      "note": "Reviewed in place on 2026-11-14: the 2026-11-12 proposal bytes (commit 8b0ca00, sha256 9114780bfcc8b575fa660b2d38a7ad521d9b993d2544963cdad388daed045e27) carry the same title, field names, requiredness and keywords; only description text changed to record the review's positions, so no validation outcome moved and the draft label stays v0.1. The dual-base work of 2026-11-15 leaves these bytes unchanged: the record contract carries no file identity, which is exactly the transport framing (FHGM is not a header type; records ride inside an FHGFF3 header and model records carry no schema field). 2026-11-18, a draft contract change made at review: the text definition now rejects leading or trailing whitespace and control, zero-width and bidirectional formatting characters; reuseConditions, assemblyName and deposit identifiers take the same non-blank text constraints; evidence uri, software uri and methods protocol take only FORMAT.md R14 schemes. Every earlier vector and fixture keeps its outcome under the new bytes (re-observed); the eleven vectors added that day pin the new constraints. Review follow-through: hierarchical link authorities now require a nonempty host after optional user information; empty-host/user-info controls reject while host, port and bracketed IPv6 controls remain accepted. A second follow-through makes that link pattern portable across Python and ECMA-262 regex dialects: an explicit whitespace class instead of \\s, end of string written (?![\\s\\S]) instead of a $ that Python also matches before a final line feed, no '@' in user information and no bracket in a registered-name host. Four vectors pin the host check in each link field (three empty-host/user-info rejections and one accepted user-info/IPv6 control); every earlier vector keeps its outcome."
+      "local": "development/model/base-schemas-fhgff3-2.0-candidate.json",
+      "size": 3993,
+      "sha256": "16074b3029235b296d4f7ff97e5a5c84aac015100347545c8cf8e5d6cad7d44b",
+      "role": "candidate-only base registry, admitted only via --allow-candidate-bases on --fhgm 0.2; never merged into base-schemas.json",
+      "note": "Added 2026-12-24 under FHGM-Specification#49; sealed like every other contract artifact."
+    },
+    {
+      "local": "development/model/base-schemas.json",
+      "role": "base-release registry consulted for every supplied --base-schema file",
+      "size": 6165,
+      "sha256": "8feb36c1957d151e22da9833b7a3421b339b5f18475d054ebe7e54cabcf72eac"
+    },
+    {
+      "local": "development/model/fhgm-draft-0.2.schema.json",
+      "size": 3719,
+      "sha256": "7abbd663f04c17c42b51073af16ad88068429a692bcded04e06bbdd0c8e5ab04",
+      "role": "candidate v0.2 transport overlay: 0.1's two closed branches verbatim plus a CANDIDATE branch citing PR #331 head bytes with schemaVersion 2.0",
+      "note": "Added 2026-12-24 under FHGM-Specification#49; sealed like every other contract artifact."
     },
     {
       "local": "development/model/fhgm-draft.schema.json",
@@ -65,17 +78,25 @@
       "note": "2026-11-18: the v0.6.0 branch gained the FHR-Specification alias URL and admits schemaVersion 1.1 as well as 1.2, matching the shared v0.6.0 release; its URI sets equal base-schemas.json schemaUrls (tests/test_fhgm_conformance.py checks that)."
     },
     {
-      "local": "development/model/validate_fhgm.py",
-      "role": "model-level checker (K3-K6) and base selector, the authority for every recorded outcome",
-      "size": 20782,
-      "sha256": "2cb973c83df96f7e5225da3c127bbe93f0502df63375e8c71649cffbe0346393",
-      "note": "Since 2026-11-18 the checker selects each loaded file's base by its cited schema URL (base-schemas.json schemaUrls) and refuses an unregistered citation or one whose bytes were not supplied, instead of selecting by schemaVersion with a fallback to other bytes; every sealed and matrix outcome was re-observed after that change. Earlier: the Copilot-Autofix guard merged 2026-11-15 (non-dict header -> clean ValueError instead of a traceback). Also 2026-11-18: K3 runs before K4/K5 and compares modelIds after NFC normalisation, and K4 requires the target gene row to carry no Parent."
+      "local": "development/model/fhgm-model-0.2.schema.json",
+      "size": 15215,
+      "sha256": "5df835dc6b12133b753e622e8bdc289dfffcbdcf85cfa87a41dcf8fc3a4ceb5d",
+      "role": "candidate v0.2 record contract: 0.1 fields and requiredness, with the documented closed delta (portable R14 links, canonical R4 checksums, ORCID/ROR nameType coupling, non-blank DOI class, line-feed guards)",
+      "note": "Added 2026-12-24 under FHGM-Specification#49; sealed like every other contract artifact."
     },
     {
-      "local": "development/model/base-schemas.json",
-      "role": "base-release registry consulted for every supplied --base-schema file",
-      "size": 6165,
-      "sha256": "8feb36c1957d151e22da9833b7a3421b339b5f18475d054ebe7e54cabcf72eac"
+      "local": "development/model/fhgm-model.schema.json",
+      "role": "native record contract (K2)",
+      "size": 11522,
+      "sha256": "b7075e5872e0a5ffce5ae61c590ce182f1f219fa269413cad3b1a966753cfeae",
+      "note": "Reviewed in place on 2026-11-14: the 2026-11-12 proposal bytes (commit 8b0ca00, sha256 9114780bfcc8b575fa660b2d38a7ad521d9b993d2544963cdad388daed045e27) carry the same title, field names, requiredness and keywords; only description text changed to record the review's positions, so no validation outcome moved and the draft label stays v0.1. The dual-base work of 2026-11-15 leaves these bytes unchanged: the record contract carries no file identity, which is exactly the transport framing (FHGM is not a header type; records ride inside an FHGFF3 header and model records carry no schema field). 2026-11-18, a draft contract change made at review: the text definition now rejects leading or trailing whitespace and control, zero-width and bidirectional formatting characters; reuseConditions, assemblyName and deposit identifiers take the same non-blank text constraints; evidence uri, software uri and methods protocol take only FORMAT.md R14 schemes. Every earlier vector and fixture keeps its outcome under the new bytes (re-observed); the eleven vectors added that day pin the new constraints. Review follow-through: hierarchical link authorities now require a nonempty host after optional user information; empty-host/user-info controls reject while host, port and bracketed IPv6 controls remain accepted. A second follow-through makes that link pattern portable across Python and ECMA-262 regex dialects: an explicit whitespace class instead of \\s, end of string written (?![\\s\\S]) instead of a $ that Python also matches before a final line feed, no '@' in user information and no bracket in a registered-name host. Four vectors pin the host check in each link field (three empty-host/user-info rejections and one accepted user-info/IPv6 control); every earlier vector keeps its outcome."
+    },
+    {
+      "local": "development/model/validate_fhgm.py",
+      "role": "model-level checker (K3-K6) and base selector, the authority for every recorded outcome",
+      "size": 24563,
+      "sha256": "d9f5d06112899361f3466b8020a5eceb4103a11ea6e0a9a0ecbfc21403421894",
+      "note": "Since 2026-11-18 the checker selects each loaded file's base by its cited schema URL (base-schemas.json schemaUrls) and refuses an unregistered citation or one whose bytes were not supplied, instead of selecting by schemaVersion with a fallback to other bytes; every sealed and matrix outcome was re-observed after that change. Earlier: the Copilot-Autofix guard merged 2026-11-15 (non-dict header -> clean ValueError instead of a traceback). Also 2026-11-18: K3 runs before K4/K5 and compares modelIds after NFC normalisation, and K4 requires the target gene row to carry no Parent. Re-recorded 2026-12-24 for FHGM-Specification#49: the checker gained --fhgm 0.2 (candidate overlay/contract, default 0.1 unchanged) and --allow-candidate-bases (digest-pinned open-PR FHGFF3 2.0 bytes in base-schemas-fhgff3-2.0-candidate.json). 0.1 behaviour and every sealed vector outcome are byte-identical; prior digest 2cb973c83df96f7e..."
     }
   ],
   "vectorGenerators": [

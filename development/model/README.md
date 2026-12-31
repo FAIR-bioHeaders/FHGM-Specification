@@ -277,3 +277,103 @@ the lane as skipped otherwise — and remember that reference sequence matching 
 biological evidence assessment require their own inputs. See the
 [INSDC supplement](../INSDC-COVERAGE.md) for the coverage boundary:
 the experimental records add no coverage to any released contract.
+
+## Contracts: 0.1 (default) and 0.2 (candidate)
+
+**0.1 is the published contract** (native model contract 0.1, shared v0.8.0,
+selected identity `https://w3id.org/fair-bioheaders/model-contracts/fhgm/0.1`)
+and the checker's default (`--fhgm 0.1`, or no flag): carriers FHGFF3 **1.1 and
+1.2** only, every byte, digest and outcome recorded in
+`development/conformance/` sealed to it. The 0.2 work of
+[#48](https://github.com/FAIR-bioHeaders/FHGM-Specification/issues/48)/[#49](https://github.com/FAIR-bioHeaders/FHGM-Specification/issues/49)
+(maintainer direction 2026-12-24) added a lane, not a replacement: 0.1 stays
+byte-frozen, still refuses a 2.0 carrier, and no 0.2 outcome is ever recorded
+against 0.1 expectations.
+
+**0.2 is a development candidate**: `--fhgm 0.2` plus the two new files
+(`fhgm-draft-0.2.schema.json`, `fhgm-model-0.2.schema.json`). It keeps every
+0.1 field, shape and requiredness and adds the **FHGFF3 2.0 carrier**, currently
+admissible only as the CANDIDATE bytes of the open Specification PR #331. Per
+rule V7 the candidate takes no release form: no FHGM `schemaVersion`, no schema
+URL, no registry row, no header `schemas/versions.json` entry, and no consumer
+support claim.
+
+### Carrier branches (K1, closed pairings)
+
+| Branch | Citable `schema` URLs | Admissible `schemaVersion` | Status |
+| --- | --- | --- | --- |
+| v0.5.0 | w3id ± trailing slash, raw tag URL under both repository names | `1.1` | released base |
+| v0.6.0 | w3id ± trailing slash, raw tag URL under both repository names | `1.1`, `1.2` | released base |
+| PR #331 head `7f7c3954…` | `https://w3id.org/fair-bioheaders/fhgff3/v1.0.0` (± slash, the candidate's own `$id`, unresolved today) and the raw URL at that commit | `2.0` | **CANDIDATE only**, released-base rules never apply |
+
+Any other citation, or a citation paired with a version outside its row, is
+refused - never evaluated against other bytes. A 0.1 carrier stays valid in 0.2
+with identical verdicts; the 2.0 branch answers only in 0.2 AND only when the
+candidate bytes are explicitly admitted (below).
+
+### Candidate admission: explicit opt-in, digest-pinned, never registered
+
+`base-schemas-fhgff3-2.0-candidate.json` is the authoritative import record:
+the exact bytes (SHA-256 `976d195f302dc9acaf86335106a58681c699afd6aa7b0528ce64b2f6f1a7a052`,
+31,939 bytes, git blob `de3523a0c6bf047c9c78d699dc3175eca12da851`, PR #331 head
+commit `7f7c395479a8e99462087ef645328cdbaf2acebf`, re-verified 2026-12-24 and
+2026-12-25), and the rule that it is consulted only for `--fhgm 0.2` with
+`--allow-candidate-bases`. `base-schemas.json` - the released registry -
+contains no candidate entry and never gains one by substitution; a candidate
+digest colliding with a released one is a hard error; a future published entry
+sharing the provisional URL makes that URL refuse as ambiguous. Import and run:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/7f7c395479a8e99462087ef645328cdbaf2acebf/fhgff3.json -o /tmp/fhgff3-2.0-candidate.json
+shasum -a 256 /tmp/fhgff3-2.0-candidate.json   # must print 976d195f...a052, else stop
+python3 development/model/validate_fhgm.py --fhgm 0.2 --allow-candidate-bases \
+  --base-schema /tmp/fhgff3-v0.5.0.json --base-schema /tmp/fhgff3-2.0-candidate.json \
+  [--predecessor prior.fhgff3.gff3] --report-json receipt.json carrier.fhgff3.gff3
+```
+
+Every `Base selection:` line for a candidate run is marked
+`[CANDIDATE: open PR bytes, not a release]`; receipts carry
+`"fhgmContract"` and `"candidateBasesAllowed"`, otherwise the evidenceVersion 1
+shape is unchanged (tests assert additive-only).
+
+### Acceptance delta 0.1 → 0.2 (the closed set; everything else is byte-stable)
+
+| Behaviour | 0.1 | 0.2 | Authority |
+| --- | --- | --- | --- |
+| Non-canonical checksum tail (last 4 bits nonzero, e.g. `…B=`) | accepted | **rejected** | #331 rows 10/14, FORMAT.md R4 |
+| Link value with a trailing line feed (e.g. `https://x/a\n`) | accepted | **rejected** | #331 row 16 guard |
+| DOI ending in an invisible character (`\S` disagreement, U+FEFF/U+0085) | accepted | **rejected** | #331 row 15 |
+| Contributor `uri`: ROR identifier | rejected | **accepted** (`Organizational`, or no `nameType`) | #331 row 7 |
+| Contributor `uri`: ORCID iD with `nameType: Organizational` (or ROR with `Personal`) | accepted / rejected | **both rejected** (coupling) | #331 row 7 |
+| Schemes (javascript:, data:, file:), user-info, empty hosts, whitespace, zero-width and bidi characters, percent-encoding, punycode, urn:/doi:/info:, IPv6 literals, uppercase schemes | as below | **identical to 0.1** | stable controls in `tests/test_fhgm_02.py` |
+
+The 0.2 link pattern is lookaround-free (`(?=`, `(?!`, `(?<` all absent), so it
+compiles unchanged under RE2-class engines - the convergence
+`docs/SCHEMA-CHANGES-v1.0.md` promises for FHGM at its next revision - while
+`format: uri` stays enforced by the checker's FormatChecker.
+
+### History across carriers (K6)
+
+Carrier and each `--predecessor` keep their own per-file base selection
+(`choose_base` on the cited URL of THAT file) before any K-rule runs; B1, the
+base/checksum/model/gff3 layers and K1-K6 statuses remain separately observable
+in the receipt, and a header without models still earns no model verdict.
+A 2.0 successor may cite an **unchanged** 1.1 or 1.2 predecessor: the pointer's
+`annotationChecksum`, `modelId` and `modelVersion` must match the prior file's
+exact bytes as supplied; any drift - a converted or projected copy - changes the
+prior checksum and refuses as `unresolvable`, never a silent relink. The
+relinked-history controls live in Bob's #50/#51 candidate matrix
+(`development/conformance/candidate-0.2/`), not here.
+
+### At eventual publication of FHGFF3 2.0
+
+When the shared release lands: verify the bytes AT THE TAG (they may differ from
+this candidate - the candidate identity never inherits the release's), re-record
+digest, tag, tag-object and commit, add a normal entry to `base-schemas.json` in
+its own reviewed commit, update only the third branch's citation set in
+`fhgm-draft-0.2.schema.json` to the released `schemaUrls` in the same reviewed
+change, retire `--allow-candidate-bases` usage (the file and this section stay as
+dated evidence, never deleted), and only then let consumers qualify against
+them. Publication remains with the shared specification (#334); Rust or wrapper
+support has its own gates (Tools #391). Nothing in this candidate publishes,
+adopts, registers or migrates.
