@@ -5,11 +5,10 @@ Issues: [FHGM-Specification #48](https://github.com/FAIR-bioHeaders/FHGM-Specifi
 matrix and taxonomy controls), [#51](https://github.com/FAIR-bioHeaders/FHGM-Specification/issues/51)
 (mixed-carrier K6 history and relinking). Checker and contract: [#49](https://github.com/FAIR-bioHeaders/FHGM-Specification/issues/49) (separate owner).
 
-**Status.** Draft development evidence. FHGM has no released contract, no schemaVersion, no
-schema URL and no registry row, and selection rule V7 keeps it that way. This lane publishes,
-adopts and claims nothing, registers no base schema, enables no consumer and performs no
-migration. The FHGFF3 2.0 bytes it compares against are the pinned **draft candidate** from
-Specification PR #331, not a release. The sealed 1.1 lane (`../manifest.json`) and the 1.2
+**Status.** FHGM 0.1 remains the published native model. FHGM 0.2 is an opt-in
+development candidate. The FHGFF3 2.0 carrier shipped in Specification v1.0.0.
+This comparison changes no registry, consumer or production migration behaviour.
+The sealed 1.1 lane (`../manifest.json`) and the 1.2
 matrix lane (`../base_matrix.json`) keep their bytes, expectations and evidence trails
 untouched; nothing under `../vectors/`, `../fixtures` or `../../model/` is modified by this
 lane, and production migration remains refused.
@@ -18,18 +17,20 @@ lane, and production migration remains refused.
 
 | Input | Identity |
 | --- | --- |
-| Candidate FHGFF3 2.0 schema | Specification PR #331 head `7f7c395479a8e99462087ef645328cdbaf2acebf` (branch `016-next-major-contracts`), `fhgff3.json`, SHA-256 `976d195f302dc9acaf86335106a58681c699afd6aa7b0528ce64b2f6f1a7a052`, git blob `de3523a0c6bf047c9c78d699dc3175eca12da851` |
+| FHGFF3 2.0 schema | Specification v1.0.0 at `fde0e6d01aa6ff564f33e1c07f84d587a2950af9`, `fhgff3.json`, SHA-256 `976d195f302dc9acaf86335106a58681c699afd6aa7b0528ce64b2f6f1a7a052`, git blob `de3523a0c6bf047c9c78d699dc3175eca12da851` |
 | Sealed suite | `../manifest.json` + `../base_matrix.json` + vector bytes at this repository's baseline `c71a9b533c780cb131986256a004883f1768e916`, digest-pinned in `provenance.json` and re-verified on every run |
 | Released bases (for the unchanged-predecessor supplies) | FHGFF3 v0.5.0 `20ce320f…` and v0.6.0 `1942be4c…` exactly as registered in `../../model/base-schemas.json` |
 
-Retrieval for the candidate bytes (both cmp-verified byte-identical, 2026-12-24):
+The v1.0.0 tag resolves to the final #331 head. Its schema matches the original
+`7f7c395479a8e99462087ef645328cdbaf2acebf` snapshot used by CI and the
+checker import. Both the SHA-256 digest and Git blob above were verified on
+2026-12-31. Preserve the original pin for reproducing historical runs.
 
 ```sh
-git -C /path/to/FAIR-bioHeaders-Specification fetch origin pull/331/head
-git -C /path/to/FAIR-bioHeaders-Specification show 7f7c395479a8e99462087ef645328cdbaf2acebf:fhgff3.json > /tmp/fhgff3-candidate-2.0.json
-# or
-curl -sfL 'https://raw.githubusercontent.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/7f7c395479a8e99462087ef645328cdbaf2acebf/fhgff3.json' -o /tmp/fhgff3-candidate-2.0.json
-shasum -a 256 /tmp/fhgff3-candidate-2.0.json   # must equal 976d195f...a052
+git -C /path/to/FAIR-bioHeaders-Specification fetch origin refs/tags/v1.0.0
+git -C /path/to/FAIR-bioHeaders-Specification rev-parse 'FETCH_HEAD^{commit}'  # compare above
+git -C /path/to/FAIR-bioHeaders-Specification show fde0e6d01aa6ff564f33e1c07f84d587a2950af9:fhgff3.json > /tmp/fhgff3-candidate-2.0.json
+shasum -a 256 /tmp/fhgff3-candidate-2.0.json   # must equal the full digest above
 ```
 
 ## Layers, kept separate
@@ -39,8 +40,8 @@ shasum -a 256 /tmp/fhgff3-candidate-2.0.json   # must equal 976d195f...a052
 | `base` | this runner | the pinned candidate 2.0 bytes alone, over the header read by the toolkit's strict reader — this lane's own release, exactly as the sealed lane's base layer is v0.5.0 alone and the matrix lane's is v0.6.0 alone |
 | `integrity` | this runner | file-bound SHA-512/256 recomputed over the covered bytes: `verify` or `stale`, the sealed semantics |
 | `gff3` | this runner (external tool) | `gff3-validate --no-header`; required in full mode — an expected layer must never silently skip |
-| `transport` (K1) | the #49 checker | **NOT_RUN, blocked prerequisite**: the reviewed 0.2 overlay/registration has not landed; `expectedWhenIntegrated` records the clause-derived outcome |
-| `model` (selection/B1, K2–K6, fullModel) | the #49 checker | **NOT_RUN, blocked prerequisite**, same discipline; legitimate NOT_RUN states are preserved, never read as pass or reject |
+| `transport` (K1) | the #49 checker | Exercised with `--integrate-checker`. Independent mode leaves this layer unevaluated. |
+| `model` (selection/B1, K2–K6, fullModel) | the #49 checker | The integrated report compares model outcomes, exits, specified diagnostics and applicable selection and history controls. Blocked prerequisites retain `not-run`. |
 
 Expectations are clause-derived **before** any run — from the candidate schema text, the
 sealed manifest's own recorded expectations, the published K1–K6 rule text and the #48
@@ -103,6 +104,14 @@ treatment, expected `base`/`integrity`/`gff3` outcomes with the clause each rest
 sealed expectation it carries, and `expectedWhenIntegrated` — the transport/model/K outcome
 the #49 integration must reproduce or explicitly disposition. There are no exclusions and no
 unaccounted vectors.
+
+The [R14 decision](https://github.com/FAIR-bioHeaders/FHGM-Specification/issues/48#issuecomment-8255676679)
+changes two native K2 expectations. `record-evidence-uri-user-info-without-host`
+(`https://user@/`) and `record-methods-protocol-ftp-user-info-without-host`
+(`ftp://user@/`) keep their sealed 0.1 rejections. Under 0.2 both satisfy URI
+format and begin the authority with `u`. The [portable link rule](../../model/README.md#link-authority-in-02)
+also explains why `https://@host/x` changes in the opposite direction.
+The selected native contract determines the outcome independently of the carrier.
 
 Expected base outcomes: 90 accept (every carried defect except the two 1.0 identities lives
 in a layer below the base schema — a base accept on a negative is expected and recorded as
@@ -180,11 +189,21 @@ python3 make_candidate_manifest.py          # re-record (digests are mechanical;
 
 ## Integration with #49
 
-When the reviewed #49 candidate lands (candidate base registration behind an explicit opt-in,
-the 0.2 transport-overlay branch pairing the v1.0.0 citation set with schemaVersion 2.0, and
-the same receipt grammar), this lane's `expectedWhenIntegrated` outcomes become executable
-assertions against that exact revision: the transport/model layers move from NOT_RUN to
-observed, and every difference is dispositioned on the owning issues before the target is
-enabled. The pinned candidate digest is re-checked at integration; a moved #331 head requires
-a re-pin and a rebuild, never a silent re-seal. This runner never invokes the checker under
-test, and no expectation in this lane is derived from its output.
+Use the [#53 checker](https://github.com/FAIR-bioHeaders/FHGM-Specification/pull/53)
+at `ec0e43eab6fb9176f8027cdd717051fdc88c52cf`, landed in `562d5b38`.
+The adapter checks its SHA-256 against `integration_contract.json`. Supply both
+released predecessor schemas from the registry and the verified 2.0 bytes.
+Run from this directory with the same environment as the independent check.
+
+```sh
+python3 run_candidate.py --candidate-schema /tmp/fhgff3-candidate-2.0.json \
+  --gff3-validate "$VENV/bin/gff3-validate" \
+  --integrate-checker ../../model/validate_fhgm.py \
+  --base-schema /tmp/fhgff3-v0.5.0.json --base-schema /tmp/fhgff3-v0.6.0.json \
+  --report-json /tmp/fhgm-02-integrated.json
+```
+
+Read `cases` for independent observations and `integrated.cases` for model
+results. All 114 cases must match. The eight blocked models require exit 1
+and their expected reasons. Exit 2 is a refusal. A matching blocked case
+earns no model pass. The 0.1 self-test alone cannot qualify this integration.

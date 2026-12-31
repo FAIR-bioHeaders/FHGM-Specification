@@ -1,17 +1,17 @@
 {
   "manifestVersion": 1,
   "lane": "candidate-0.2",
-  "status": "Draft FHGM 0.2 candidate lane over the pinned FHGFF3 2.0 candidate bytes (Specification PR #331). FHGM has no released contract and this lane publishes, adopts and claims nothing; it registers no base and enables no consumer. Expectations are clause-derived from the candidate schema text, the sealed 1.1 manifest, the published K1-K6 rules and the #48 history policy - never from the checker under test. Transport/model/K actuals stay NOT_RUN (blocked prerequisite) until the reviewed #49 candidate interface lands; base, integrity and GFF3 actuals are observed independently by run_candidate.py on every run.",
+  "status": "FHGM 0.2 candidate evaluated over FHGFF3 2.0. Expectations come from the sealed manifest, K1-K6, shared R14 and the #48 decisions. Full mode observes base, integrity and GFF3 independently. Only --integrate-checker observes model outcomes. No FHGM release or registration is implied.",
   "candidate": {
-    "source": "FAIR-bioHeaders/FAIR-bioHeaders-Specification pull/331 head",
-    "commit": "7f7c395479a8e99462087ef645328cdbaf2acebf",
-    "branch": "016-next-major-contracts",
+    "source": "FAIR-bioHeaders/FAIR-bioHeaders-Specification v1.0.0",
+    "commit": "fde0e6d01aa6ff564f33e1c07f84d587a2950af9",
+    "tag": "v1.0.0",
     "path": "fhgff3.json",
     "sha256": "976d195f302dc9acaf86335106a58681c699afd6aa7b0528ce64b2f6f1a7a052",
     "gitBlob": "de3523a0c6bf047c9c78d699dc3175eca12da851",
     "id": "https://w3id.org/fair-bioheaders/fhgff3/v1.0.0",
     "schemaVersion": "2.0",
-    "status": "draft candidate under review in Specification PR #331; NOT a release. This lane is an explicitly opt-in comparison and registers nothing."
+    "status": "Released FHGFF3 2.0 carrier, identical to the #331 candidate pin. FHGM 0.2 remains opt-in development evidence only."
   },
   "sources": {
     "manifest": {
@@ -2799,7 +2799,7 @@
         "sha256": "65a3d11d3cbfb5b24fd011f6a0a5f101683b8cc4ea12a7d05a4ba323e3bf99e1",
         "checksum": "AiWtJKesUCj1ezQGwal0P7YsUboJE5FmVKrayymDL9I="
       },
-      "applicability": "carried: the sealed defect and every record byte survive derivation, so the case tests the same claim on a 2.0 carrier",
+      "applicability": "carried: the unchanged URI tests the 0.1 to 0.2 K2 rule change",
       "sealedExpectation": {
         "expected": "invalid",
         "rule": "K2",
@@ -2822,9 +2822,8 @@
       "expectedWhenIntegrated": {
         "selection": "candidate 2.0 bytes selected by the https://w3id.org/fair-bioheaders/fhgff3/v1.0.0 citation",
         "transportK1": "accept (0.2 overlay branch pairing the v1.0.0 citation set with schemaVersion 2.0)",
-        "model": "reject",
-        "basis": "records, pointers and feature bytes are unchanged by derivation, so K2-K6 operate on identical content; supplied predecessors are the unchanged sealed originals, each judged by its own cited base (mixed-carrier chain)",
-        "reason": "'https://user@/' does not match"
+        "model": "pass",
+        "basis": "FHGM 0.2 K2 (#48): https://user@/ satisfies format: uri and Specification v1.0.0 R14. The first character after // is 'u'. The portable pattern does not require a parsed host. The 0.1 K2 rejection remains sealed."
       }
     },
     {
@@ -2851,7 +2850,7 @@
         "sha256": "ec32d93a1bb98ef5600ba44fac8659c1c5a4e12513eb281aeb543cef5be388bd",
         "checksum": "aRh+p39OzN/2L4El9RzOVpnYxPdlVk62D2W7Zs6ICcE="
       },
-      "applicability": "carried: the sealed defect and every record byte survive derivation, so the case tests the same claim on a 2.0 carrier",
+      "applicability": "carried: the unchanged URI tests the 0.1 to 0.2 K2 rule change",
       "sealedExpectation": {
         "expected": "invalid",
         "rule": "K2",
@@ -2874,9 +2873,8 @@
       "expectedWhenIntegrated": {
         "selection": "candidate 2.0 bytes selected by the https://w3id.org/fair-bioheaders/fhgff3/v1.0.0 citation",
         "transportK1": "accept (0.2 overlay branch pairing the v1.0.0 citation set with schemaVersion 2.0)",
-        "model": "reject",
-        "basis": "records, pointers and feature bytes are unchanged by derivation, so K2-K6 operate on identical content; supplied predecessors are the unchanged sealed originals, each judged by its own cited base (mixed-carrier chain)",
-        "reason": "'ftp://user@/' does not match"
+        "model": "pass",
+        "basis": "FHGM 0.2 K2 (#48): ftp://user@/ satisfies format: uri and Specification v1.0.0 R14. The first character after // is 'u'. The portable pattern does not require a parsed host. The 0.1 K2 rejection remains sealed."
       }
     },
     {
@@ -6134,6 +6132,6 @@
     "historyAdditionalControls": 2,
     "ledgerEntries": 11,
     "guards": 7,
-    "modelLayerState": "NOT_RUN blocked-prerequisite until #49 integration (expected outcomes recorded per entry)"
+    "modelLayerState": "NOT_RUN blocked-prerequisite without --integrate-checker (expected outcomes recorded per entry)"
   }
 }

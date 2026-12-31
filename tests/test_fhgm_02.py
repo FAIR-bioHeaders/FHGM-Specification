@@ -403,6 +403,23 @@ class ModelDeltas(CheckerCase):
                                               "uri": "https://orcid.org/0000-0002-1825-0097",
                                               "nameType": "Personal"}]), True, True)
 
+    def test_r14_authority_prefix_depends_on_model_contract(self):
+        # Formatted URIs isolate the R14 pattern from format assertion.
+        for uri, old, new in (
+            ("https://user@/", False, True),
+            ("ftp://user@/", False, True),
+            ("https://@host/x", True, False),
+            ("https://user@host/x", True, True),
+            ("https:///path", False, False),
+            ("http://:80/x", False, False),
+        ):
+            for field, record in (
+                ("evidence", self.record(evidence=[{"description": "e", "uri": uri}])),
+                ("protocol", self.record(methods={"protocol": uri})),
+                ("software", self.record(methods={"software": [{"name": "s", "uri": uri}]})),
+            ):
+                self.check(f"{field}: {uri}", record, old, new)
+
     def test_shared_edges_are_stable_across_contracts(self):
         refused = ["javascript:void(0)", "data:text/html,x", "file:///tmp/x",
                    "https:///path", "http://?q", "https://a.example/x y",

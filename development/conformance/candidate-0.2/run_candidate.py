@@ -1,9 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """Independent runner for the FHGM 0.2 candidate lane (issues #48/#50/#51).
 
-Evaluates candidate_manifest.json WITHOUT the checker under test. The layers
-this runner owns and executes today are the ones an independent expectation can
-be compared against before #49 integration:
+Evaluates candidate_manifest.json independently on these layers:
 
     base       the pinned FHGFF3 2.0 candidate bytes (Specification PR #331,
                digest-verified on every run) over the header read by the
@@ -15,10 +13,9 @@ be compared against before #49 integration:
                full mode: an expected layer that silently skips is a failure)
 
 The transport (K1) and model (selection/B1, K2-K6, fullModel) layers belong to
-the #49 checker. Until its reviewed candidate interface lands, every entry
-records them as NOT_RUN with an explicit blocked-prerequisite reason and the
-clause-derived outcome the integration must reproduce (expectedWhenIntegrated);
-this runner reports those states and never substitutes its own model verdict.
+the #49 checker. Without --integrate-checker they remain NOT_RUN. In integrated
+mode compare the pinned checker to the clause-derived expectedWhenIntegrated
+outcomes. The independent layer report never substitutes its own model verdict.
 
 Fail-closed guarantees (issue #50):
 
@@ -623,9 +620,8 @@ def observe_case(case, lanes):
                             f"{pred_expect}")
 
     return problems, {"base": base_actual, "integrity": integrity_actual, "gff3": gff3_actual,
-                      "baseText": base_text[:400], "modelState": "NOT_RUN (blocked-prerequisite: "
-                      "candidate base not registrable in the 0.1 checker; awaiting the reviewed "
-                      "#49 interface)"}
+                      "baseText": base_text[:400],
+                      "modelState": "NOT_RUN (independent layers only, see integrated for model results)"}
 
 
 def integrated_expectation(entry, candidate_sha256):
@@ -729,7 +725,7 @@ def main():
                    "chainChecks": len(manifest['history']['chain']['checks']),
                    "historyControls": len(manifest['history']['additionalControls']),
                    "guards": len(manifest['history']['guards']),
-                   "modelLayer": "NOT_RUN (blocked prerequisite, awaiting #49)"}
+                   "modelLayer": "NOT_RUN (offline derivation only)"}
         if args.report_json:
             args.report_json.write_text(json.dumps(
                 {"evidenceVersion": 1, "status": "completed-offline", "summary": summary},
@@ -753,7 +749,7 @@ def main():
     lanes = CandidateLanes(candidate_bytes, gff3_tool)
     print(f"Candidate base pinned: {manifest['candidate']['source']} @ "
           f"{manifest['candidate']['commit'][:8]} (sha256 {actual_digest[:16]}...) - "
-          "draft candidate, registers nothing")
+          "FHGM 0.2 candidate, registers nothing")
 
     failed = []
     results = []

@@ -133,6 +133,32 @@ class TestAccounting(unittest.TestCase):
             with self.subTest(vector=entry["id"]):
                 self.assertIn("model", entry["expectedWhenIntegrated"])
 
+    def test_only_two_sealed_k2_rejections_become_r14_passes(self):
+        changes = {
+            "record-evidence-uri-user-info-without-host": "https://user@/",
+            "record-methods-protocol-ftp-user-info-without-host": "ftp://user@/",
+        }
+        original = {v["id"]: v for v in sealed()["vectors"]}
+        seen = set()
+        for entry in manifest()["carried"]:
+            case = entry["id"]
+            source = original[case]
+            target = entry["expectedWhenIntegrated"]
+            with self.subTest(case=case):
+                if case in changes:
+                    seen.add(case)
+                    self.assertEqual(source["rule"], "K2")
+                    self.assertEqual(source["expected"], "invalid")
+                    self.assertIn(changes[case], source["reason"])
+                    self.assertEqual(entry["sealedExpectation"]["reason"], source["reason"])
+                    self.assertEqual(target["model"], "pass")
+                    self.assertIn("R14", target["basis"])
+                    self.assertNotIn("reason", target)
+                    self.assertNotIn("reasonContains", target)
+                else:
+                    self.assertEqual(target["model"] == "pass", source["expected"] == "valid")
+        self.assertEqual(seen, set(changes))
+
     def test_history_covers_exactly_the_eight_positive_pointer_cases(self):
         m = manifest()
         sealed_positive_history = sorted(

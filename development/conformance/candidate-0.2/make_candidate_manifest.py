@@ -5,7 +5,7 @@
     python3 make_candidate_manifest.py --check    # rebuild in memory, compare to committed
 
 Every expectation below is clause-derived BEFORE any run: from the pinned
-candidate schema bytes (Specification PR #331 @ 7f7c3954), the sealed manifest's
+FHGFF3 2.0 schema bytes (Specification v1.0.0), the sealed manifest's
 own recorded expectations, the published K1-K6 rule text and the #48 history
 policy ("a 2.0 successor may cite an unchanged older predecessor subject to
 exact identity and existing K6 checks; never silently rewrite a pointer;
@@ -41,16 +41,16 @@ OUT_MANIFEST = HERE / "candidate_manifest.json"
 OUT_LEDGER = HERE / "relink_ledger.json"
 
 CANDIDATE_PROVENANCE = {
-    "source": "FAIR-bioHeaders/FAIR-bioHeaders-Specification pull/331 head",
-    "commit": "7f7c395479a8e99462087ef645328cdbaf2acebf",
-    "branch": "016-next-major-contracts",
+    "source": "FAIR-bioHeaders/FAIR-bioHeaders-Specification v1.0.0",
+    "commit": "fde0e6d01aa6ff564f33e1c07f84d587a2950af9",
+    "tag": "v1.0.0",
     "path": "fhgff3.json",
     "sha256": "976d195f302dc9acaf86335106a58681c699afd6aa7b0528ce64b2f6f1a7a052",
     "gitBlob": "de3523a0c6bf047c9c78d699dc3175eca12da851",
     "id": CANDIDATE_CITATION,
     "schemaVersion": "2.0",
-    "status": "draft candidate under review in Specification PR #331; NOT a release. This lane "
-              "is an explicitly opt-in comparison and registers nothing.",
+    "status": "Released FHGFF3 2.0 carrier, identical to the #331 candidate pin. "
+              "FHGM 0.2 remains opt-in development evidence only.",
 }
 
 # Vectors whose defect is at a prerequisite layer (base selection, base validation,
@@ -171,8 +171,16 @@ def base_expectation(method):
                       "patterns; every metadataAuthor/source states a name"}
 
 
+# FHGM #48: K2 follows the shared v1.0.0 FORMAT.md R14 pattern. Keep this
+# closed list tied to the original K2 diagnostics, never to checker output.
+R14_LINK_DELTAS = {
+    "record-evidence-uri-user-info-without-host": "https://user@/",
+    "record-methods-protocol-ftp-user-info-without-host": "ftp://user@/",
+}
+
+
 def integrated_expectation(vector, method):
-    """Clause-derived transport/model outcomes for when #49 integration lands.
+    """Clause-derived transport/model outcomes for the pinned #49 checker.
 
     The model verdict uses the checker's own blocked-vs-earned distinction:
     a defect at a prerequisite layer (base selection, base validation, integrity,
@@ -210,7 +218,18 @@ def integrated_expectation(vector, method):
         "basis": "records, pointers and feature bytes are unchanged by derivation, so K2-K6 "
                  "operate on identical content; supplied predecessors are the unchanged sealed "
                  "originals, each judged by its own cited base (mixed-carrier chain)"}
-    if vector.get("reason"):
+    if vector["id"] in R14_LINK_DELTAS:
+        uri = R14_LINK_DELTAS[vector["id"]]
+        if (method != "candidate-rewrite" or expected_model != "reject"
+                or vector.get("rule") != "K2"
+                or vector.get("reason") != f"{uri!r} does not match"):
+            raise DerivationError(f"{vector['id']}: unexpected source for the R14 delta")
+        exp["model"] = "pass"
+        exp["basis"] = (
+            f"FHGM 0.2 K2 (#48): {uri} satisfies format: uri and Specification v1.0.0 "
+            "R14. The first character after // is 'u'. The portable pattern does not "
+            "require a parsed host. The 0.1 K2 rejection remains sealed.")
+    elif vector.get("reason"):
         exp["reason"] = vector["reason"]
     return exp
 
@@ -246,6 +265,8 @@ def build():
             "applicability": ("carried as committed: the file's stated FHGFF3 1.0 identity is "
                               "the defect, so there is no 2.0 form of the claim"
                               if method == "as-committed-1-0" else
+                              "carried: the unchanged URI tests the 0.1 to 0.2 K2 rule change"
+                              if vector["id"] in R14_LINK_DELTAS else
                               "carried: the sealed defect and every record byte survive "
                               "derivation, so the case tests the same claim on a 2.0 carrier"),
             "sealedExpectation": {"expected": vector["expected"], "rule": vector.get("rule"),
@@ -603,15 +624,10 @@ def build():
     out_manifest = {
         "manifestVersion": 1,
         "lane": "candidate-0.2",
-        "status": ("Draft FHGM 0.2 candidate lane over the pinned FHGFF3 2.0 candidate bytes "
-                   "(Specification PR #331). FHGM has no released contract and this lane "
-                   "publishes, adopts and claims nothing; it registers no base and enables no "
-                   "consumer. Expectations are clause-derived from the candidate schema text, "
-                   "the sealed 1.1 manifest, the published K1-K6 rules and the #48 history "
-                   "policy - never from the checker under test. Transport/model/K actuals stay "
-                   "NOT_RUN (blocked prerequisite) until the reviewed #49 candidate interface "
-                   "lands; base, integrity and GFF3 actuals are observed independently by "
-                   "run_candidate.py on every run."),
+        "status": ("FHGM 0.2 candidate evaluated over FHGFF3 2.0. Expectations come from "
+                   "the sealed manifest, K1-K6, shared R14 and the #48 decisions. Full mode "
+                   "observes base, integrity and GFF3 independently. Only --integrate-checker "
+                   "observes model outcomes. No FHGM release or registration is implied."),
         "candidate": CANDIDATE_PROVENANCE,
         "sources": {
             "manifest": {"file": "../manifest.json", "sha256": sha256(MANIFEST.read_bytes()),
@@ -716,7 +732,7 @@ def build():
         "historyAdditionalControls": len([tamper_case, wrong_assembly_case]),
         "ledgerEntries": len(ledger_entries),
         "guards": len(guards),
-        "modelLayerState": "NOT_RUN blocked-prerequisite until #49 integration (expected "
+        "modelLayerState": "NOT_RUN blocked-prerequisite without --integrate-checker (expected "
                            "outcomes recorded per entry)",
     }
 

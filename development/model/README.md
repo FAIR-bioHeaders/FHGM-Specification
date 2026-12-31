@@ -79,12 +79,12 @@ checker enforces through the JSON Schema files.
   (identifiers, versions, names, roles, descriptions, `reuseConditions`,
   `assemblyName`) are non-empty, have no leading or trailing whitespace and no
   control, zero-width or bidirectional formatting character anywhere; `deposit`
-  identifiers are `prefix:local` with a non-blank local part. The link fields
+  identifiers are `prefix:local` with a non-blank local part. In **0.1** the link fields
   (`evidence[].uri`, `methods.software[].uri`, `methods.protocol`) must be URIs
   with a scheme the shared FORMAT.md R14 accepts — `http`, `https` or `ftp` with
   a host, or a `urn:`, `doi:` or `info:` identifier — so `javascript:`, `data:`,
   `file:` and the like are rejected rather than only warned about as in the
-  released header types.
+  older header types. See the [0.2 link rules](#link-authority-in-02) for the candidate.
 - **K3** (rule 1 in the draft) — `modelId` is unique within one snapshot,
   compared after Unicode NFC normalisation so canonically equivalent spellings
   collide; a collision makes the identity `ambiguous` and rejects the snapshot
@@ -292,11 +292,11 @@ against 0.1 expectations.
 
 **0.2 is a development candidate**: `--fhgm 0.2` plus the two new files
 (`fhgm-draft-0.2.schema.json`, `fhgm-model-0.2.schema.json`). It keeps every
-0.1 field, shape and requiredness and adds the **FHGFF3 2.0 carrier**, currently
-admissible only as the CANDIDATE bytes of the open Specification PR #331. Per
-rule V7 the candidate takes no release form: no FHGM `schemaVersion`, no schema
-URL, no registry row, no header `schemas/versions.json` entry, and no consumer
-support claim.
+0.1 field, shape and requiredness. The FHGFF3 2.0 carrier shipped in
+[Specification v1.0.0](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/releases/tag/v1.0.0).
+Its schema matches the original #331 input byte for byte. The pinned checker
+still admits that input only in candidate mode. No FHGM header version, schema
+URL, registration or consumer support follows from the carrier release.
 
 ### Carrier branches (K1, closed pairings)
 
@@ -304,18 +304,18 @@ support claim.
 | --- | --- | --- | --- |
 | v0.5.0 | w3id ± trailing slash, raw tag URL under both repository names | `1.1` | released base |
 | v0.6.0 | w3id ± trailing slash, raw tag URL under both repository names | `1.1`, `1.2` | released base |
-| PR #331 head `7f7c3954…` | `https://w3id.org/fair-bioheaders/fhgff3/v1.0.0` (± slash, the candidate's own `$id`, unresolved today) and the raw URL at that commit | `2.0` | **CANDIDATE only**, released-base rules never apply |
+| PR #331 snapshot `7f7c3954…` | `https://w3id.org/fair-bioheaders/fhgff3/v1.0.0` (± slash, the schema's `$id`) and the raw URL at that commit | `2.0` | **CANDIDATE only**, released-base rules never apply |
 
 Any other citation, or a citation paired with a version outside its row, is
-refused - never evaluated against other bytes. A 0.1 carrier stays valid in 0.2
-with identical verdicts; the 2.0 branch answers only in 0.2 AND only when the
-candidate bytes are explicitly admitted (below).
+refused. A 1.1 or 1.2 carrier can be checked under either native contract.
+The chosen contract determines K2 even on the same file. The 2.0 branch
+requires both 0.2 and explicit candidate admission.
 
 ### Candidate admission: explicit opt-in, digest-pinned, never registered
 
 `base-schemas-fhgff3-2.0-candidate.json` is the authoritative import record:
 the exact bytes (SHA-256 `976d195f302dc9acaf86335106a58681c699afd6aa7b0528ce64b2f6f1a7a052`,
-31,939 bytes, git blob `de3523a0c6bf047c9c78d699dc3175eca12da851`, PR #331 head
+31,939 bytes, git blob `de3523a0c6bf047c9c78d699dc3175eca12da851`, PR #331 snapshot
 commit `7f7c395479a8e99462087ef645328cdbaf2acebf`, re-verified 2026-12-24 and
 2026-12-25), and the rule that it is consulted only for `--fhgm 0.2` with
 `--allow-candidate-bases`. `base-schemas.json` - the released registry -
@@ -331,12 +331,12 @@ python3 development/model/validate_fhgm.py --fhgm 0.2 --allow-candidate-bases \
   [--predecessor prior.fhgff3.gff3] --report-json receipt.json carrier.fhgff3.gff3
 ```
 
-Every `Base selection:` line for a candidate run is marked
+The pinned checker retains its historical candidate selection label
 `[CANDIDATE: open PR bytes, not a release]`; receipts carry
 `"fhgmContract"` and `"candidateBasesAllowed"`, otherwise the evidenceVersion 1
 shape is unchanged (tests assert additive-only).
 
-### Acceptance delta 0.1 → 0.2 (the closed set; everything else is byte-stable)
+### Acceptance delta 0.1 → 0.2
 
 | Behaviour | 0.1 | 0.2 | Authority |
 | --- | --- | --- | --- |
@@ -345,12 +345,22 @@ shape is unchanged (tests assert additive-only).
 | DOI ending in an invisible character (`\S` disagreement, U+FEFF/U+0085) | accepted | **rejected** | #331 row 15 |
 | Contributor `uri`: ROR identifier | rejected | **accepted** (`Organizational`, or no `nameType`) | #331 row 7 |
 | Contributor `uri`: ORCID iD with `nameType: Organizational` (or ROR with `Personal`) | accepted / rejected | **both rejected** (coupling) | #331 row 7 |
-| Schemes (javascript:, data:, file:), user-info, empty hosts, whitespace, zero-width and bidi characters, percent-encoding, punycode, urn:/doi:/info:, IPv6 literals, uppercase schemes | as below | **identical to 0.1** | stable controls in `tests/test_fhgm_02.py` |
+| `https://user@/`, `ftp://user@/` | rejected | **accepted** | R14 permits initial `u` |
+| `https://@host/x` | accepted | **rejected** | R14 excludes initial `@` |
+| `https:///path`, `http://:80/x`, forbidden schemes | rejected | rejected | stable negative controls |
+| `https://user@host/x`, IPv6 literals, punycode, uppercase schemes | accepted | accepted | stable positive controls |
 
-The 0.2 link pattern is lookaround-free (`(?=`, `(?!`, `(?<` all absent), so it
-compiles unchanged under RE2-class engines - the convergence
-`docs/SCHEMA-CHANGES-v1.0.md` promises for FHGM at its next revision - while
-`format: uri` stays enforced by the checker's FormatChecker.
+#### Link authority in 0.2
+
+The [#48 decision](https://github.com/FAIR-bioHeaders/FHGM-Specification/issues/48#issuecomment-8255676679)
+applies [shared R14](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/blob/fde0e6d01aa6ff564f33e1c07f84d587a2950af9/docs/FORMAT.md#L305-L317)
+to `evidence[].uri`, `methods.protocol` and `methods.software[].uri`. The
+portable pattern requires printable ASCII and, for HTTP, HTTPS and FTP,
+checks the first character after `//`. It excludes `/`, `?`, `#`, `:`, `@`,
+`.` and `-` there. It uses no lookaround and does not parse the host.
+The checker also asserts `format: uri` and rejects a trailing line feed.
+Acceptance establishes neither a usable destination nor permission to fetch it.
+Contributor and taxon identifiers retain their own rules.
 
 ### History across carriers (K6)
 
@@ -365,11 +375,11 @@ prior checksum and refuses as `unresolvable`, never a silent relink. The
 relinked-history controls live in Bob's #50/#51 candidate matrix
 (`development/conformance/candidate-0.2/`), not here.
 
-### At eventual publication of FHGFF3 2.0
+### Separate registry handoff after FHGFF3 2.0 publication
 
-When the shared release lands: verify the bytes AT THE TAG (they may differ from
-this candidate - the candidate identity never inherits the release's), re-record
-digest, tag, tag-object and commit, add a normal entry to `base-schemas.json` in
+The tag check on 2026-12-31 confirmed the same schema digest at v1.0.0
+(`fde0e6d01aa6ff564f33e1c07f84d587a2950af9`). To replace candidate admission,
+record the digest, tag, tag-object and commit, add a normal entry to `base-schemas.json` in
 its own reviewed commit, update only the third branch's citation set in
 `fhgm-draft-0.2.schema.json` to the released `schemaUrls` in the same reviewed
 change, retire `--allow-candidate-bases` usage (the file and this section stay as

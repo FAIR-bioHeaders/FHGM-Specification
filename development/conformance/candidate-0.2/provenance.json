@@ -1,13 +1,14 @@
 {
   "provenanceVersion": 1,
-  "description": "Provenance for the FHGM 0.2 candidate lane (issues #48/#50/#51). This lane is development evidence over a DRAFT candidate: it publishes, adopts and claims nothing, registers no base schema and enables no consumer. run_candidate.py verifies every digest below on each run and refuses to report a pass when a recorded artifact changed under the manifest. The sealed 1.1/1.2 suites and their fixtures are inputs, never targets: nothing sealed is modified.",
+  "description": "Provenance for the FHGM 0.2 candidate lane (issues #48/#50/#51). This lane is development evidence over the FHGFF3 2.0 bytes from Specification v1.0.0: it publishes, adopts and claims nothing, registers no base schema and enables no consumer. run_candidate.py verifies every digest below on each run and refuses to report a pass when a recorded artifact changed under the manifest. The sealed 1.1/1.2 suites and their fixtures are inputs, never targets: nothing sealed is modified.",
   "candidate": {
     "type": "FHGFF3",
-    "status": "draft candidate under review in FAIR-bioHeaders-Specification PR #331; NOT a release. Re-check the PR head and this digest before every use; a moved head requires a re-pin and a rebuild of candidate_manifest.json, never a silent re-seal.",
+    "status": "FHGM 0.2 is NOT a release. FHGFF3 2.0 was released in Specification v1.0.0. The historical checker still requires explicit candidate admission.",
     "repository": "FAIR-bioHeaders/FAIR-bioHeaders-Specification",
     "pullRequest": 331,
-    "branch": "016-next-major-contracts",
-    "commit": "7f7c395479a8e99462087ef645328cdbaf2acebf",
+    "tag": "v1.0.0",
+    "originalCandidateCommit": "7f7c395479a8e99462087ef645328cdbaf2acebf",
+    "commit": "fde0e6d01aa6ff564f33e1c07f84d587a2950af9",
     "path": "fhgff3.json",
     "size": 31939,
     "sha256": "976d195f302dc9acaf86335106a58681c699afd6aa7b0528ce64b2f6f1a7a052",
@@ -15,12 +16,12 @@
     "schemaId": "https://w3id.org/fair-bioheaders/fhgff3/v1.0.0",
     "schemaVersion": "2.0",
     "retrievalCommands": [
-      "git -C /path/to/FAIR-bioHeaders-Specification fetch origin pull/331/head",
-      "git -C /path/to/FAIR-bioHeaders-Specification show 7f7c395479a8e99462087ef645328cdbaf2acebf:fhgff3.json > /tmp/fhgff3-candidate-2.0.json",
-      "curl -sfL 'https://raw.githubusercontent.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/7f7c395479a8e99462087ef645328cdbaf2acebf/fhgff3.json' -o /tmp/fhgff3-candidate-2.0.json"
+      "git -C /path/to/FAIR-bioHeaders-Specification fetch origin refs/tags/v1.0.0",
+      "git -C /path/to/FAIR-bioHeaders-Specification rev-parse 'FETCH_HEAD^{commit}'",
+      "git -C /path/to/FAIR-bioHeaders-Specification show fde0e6d01aa6ff564f33e1c07f84d587a2950af9:fhgff3.json > /tmp/fhgff3-candidate-2.0.json"
     ],
-    "retrieved": "2026-12-24",
-    "verification": "Both retrieval routes fetched 2026-12-24 and cmp-verified byte-identical; sha256 and git blob match the digest recorded in issue #49 and the 2026-12-24 read-only projection (issue-review/fhgm-02-carrier-20261224)."
+    "retrieved": "2026-12-31",
+    "verification": "Tag commit, blob, SHA-256 and byte equality verified against the original PR #331 candidate fetched on 2026-12-24. The checker import and CI use that original snapshot."
   },
   "sealedInputs": {
     "manifest": {
@@ -43,12 +44,12 @@
       "size": 18561
     },
     "make_candidate_manifest.py": {
-      "sha256": "7e5e0eacc9f4fb64c4afc9ce39d8dbd97e41d9dab71e1b94aa129c6ab4cde75a",
-      "size": 45533
+      "sha256": "79ad91d4bd6564da59673c208d7b55d1045a9e732dbb90bb0fbd2caa0bc78157",
+      "size": 46189
     },
     "run_candidate.py": {
-      "sha256": "14c74d4d7ea0115c8c8c29f28be062e217154580157b67173720a0435176d756",
-      "size": 45943,
+      "sha256": "4544a900687744780052f82c513c002796944a3e9f02f8698f3a93f13b8a3424",
+      "size": 45647,
       "note": "pinned here and verified by tests/test_fhgm_candidate_conformance.py; the runner cannot verify its own bytes"
     },
     "integrate_checker.py": {
