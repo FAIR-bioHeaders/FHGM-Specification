@@ -14,6 +14,7 @@ that the fail-closed checks actually fail closed on tampered records.
 
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -340,12 +341,49 @@ class TestIntegrationAdapter(unittest.TestCase):
         self.assertTrue(any("exit code 0" in p for p in problems))
 
     def test_relative_inputs_survive_checker_working_directory_change(self):
-        inputs = [Path(name) for name in ("checker.py", "base.json", "candidate.json")]
-        command = adapter.build_command(
-            adapter.load_contract(), inputs[0], inputs[1:2], inputs[2], [],
-            Path("/r/receipt.json"), Path("/c/carrier.gff3"))
-        for item in inputs:
-            self.assertIn(str(item.absolute()), command)
+        # Execute a pinned stand-in through the actual per-case subprocess,
+        # with inputs relative to the caller and a different child cwd.
+        with tempfile.TemporaryDirectory() as directory:
+            original_cwd = Path.cwd()
+            try:
+                os.chdir(directory)
+                checker = Path("checker.py")
+                checker.write_text(
+                    "import argparse, json\n"
+                    "from pathlib import Path\n"
+                    "p = argparse.ArgumentParser()\n"
+                    "p.add_argument('--base-schema', action='append')\n"
+                    "p.add_argument('--report-json')\n"
+                    "p.add_argument('carrier')\n"
+                    "a = p.parse_args()\n"
+                    "assert Path.cwd() != Path(__file__).resolve().parent\n"
+                    "assert [Path(x).read_text() for x in a.base_schema] == ['old', 'new', 'candidate']\n"
+                    "assert Path(a.carrier).read_bytes() == b'fixture'\n"
+                    "Path(a.report_json).write_text(json.dumps({'fullModel': {'status': 'pass'}, "
+                    "'snapshots': [{'rules': {'K6': {'status': 'not-run'}}}]}))\n"
+                )
+                bases = [Path("v050.json"), Path("v060.json")]
+                candidate = Path("candidate.json")
+                for path, value in zip(bases + [candidate], ("old", "new", "candidate")):
+                    path.write_text(value)
+                contract = {
+                    "pinnedCheckerRevision": {"sha256": adapter.sha256(checker.read_bytes())},
+                    "invocation": ["{python}", "{checker}"],
+                    "candidateAdmission": {}, "bases": {"flag": "--base-schema"},
+                    "predecessors": {"flag": "--predecessor"},
+                    "report": {"flag": "--report-json"},
+                    "exitCodes": {"pass": 0, "reject": 1, "refused": 2},
+                }
+                cases = [{"id": "relative", "kind": "test", "bytes": b"fixture",
+                          "integratedExpectation": {"model": "pass"}}]
+                results, problems, identity = adapter.run_integrated_cases(
+                    cases, checker, contract, bases, candidate)
+                self.assertFalse(problems, problems)
+                self.assertTrue(results[0]["matched"])
+                self.assertEqual(identity["checkerSha256"],
+                                 contract["pinnedCheckerRevision"]["sha256"])
+            finally:
+                os.chdir(original_cwd)
 
     def test_self_test_validates_the_contract_through_the_loader(self):
         contract = adapter.load_contract(CANDIDATE / "integration_contract.json",
